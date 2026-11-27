@@ -40,6 +40,15 @@ import { ExcedenteController } from '../../controllers/material/excedente.contro
 import { TarifaProcesoRepository } from '../../repositories/material/tarifa_proceso.repository';
 import { TarifaProcesoService } from '../../services/material/tarifa_proceso.service';
 import { TarifaProcesoController } from '../../controllers/material/tarifa_proceso.controller';
+import { ReporteRepository } from '../../repositories/material/reporte.repository';
+import { ReporteService } from '../../services/material/reporte.service';
+import { ReporteController } from '../../controllers/material/reporte.controller';
+import { PlantillaRepository } from '../../repositories/material/plantilla.repository';
+import { PlantillaService } from '../../services/material/plantilla.service';
+import { PlantillaController } from '../../controllers/material/plantilla.controller';
+import { PesoFinalRepository } from '../../repositories/material/peso_final.repository';
+import { PesoFinalService } from '../../services/material/peso_final.service';
+import { PesoFinalController } from '../../controllers/material/peso_final.controller';
 import { CombustibleRepository } from '../../repositories/pagos/combustible.repository';
 import { CombustibleService } from '../../services/pagos/combustible.service';
 
@@ -76,6 +85,15 @@ export class MaterialFactory {
     private inventarioRepo?: InventarioRepository;
     private excedenteRepo?: ExcedenteRepository;
     private tarifaProcesoRepo?: TarifaProcesoRepository;
+    private plantillaRepo?: PlantillaRepository;
+    private plantillaService?: PlantillaService;
+    private plantillaController?: PlantillaController;
+    private reporteRepo?: ReporteRepository;
+    private reporteService?: ReporteService;
+    private reporteController?: ReporteController;
+    private pesoFinalRepo?: PesoFinalRepository;
+    private pesoFinalService?: PesoFinalService;
+    private pesoFinalController?: PesoFinalController;
     private combustibleRepo?: CombustibleRepository;
     private combustibleService?: CombustibleService;
 
@@ -451,6 +469,42 @@ export class MaterialFactory {
             this.getTarifaProcesoService()
         );
         return this.tarifaProcesoController;
+    }
+    public getReporteRepo(): ReporteRepository {
+        if (!this.reporteRepo) this.reporteRepo = new ReporteRepository(this.db);
+        return this.reporteRepo;
+    }
+    public getReporteService(): ReporteService {
+        if (!this.reporteService) this.reporteService = new ReporteService(this.getReporteRepo());
+        return this.reporteService;
+    }
+    public getReporteController(): ReporteController {
+        if (!this.reporteController) this.reporteController = new ReporteController(this.getReporteService());
+        return this.reporteController;
+    }
+    public getPesoFinalRepo(): PesoFinalRepository {
+        if (!this.pesoFinalRepo) this.pesoFinalRepo = new PesoFinalRepository(this.db);
+        return this.pesoFinalRepo;
+    }
+    public getPesoFinalService(): PesoFinalService {
+        if (!this.pesoFinalService) this.pesoFinalService = new PesoFinalService(this.getPesoFinalRepo());
+        return this.pesoFinalService;
+    }
+    public getPesoFinalController(): PesoFinalController {
+        if (!this.pesoFinalController) this.pesoFinalController = new PesoFinalController(this.getPesoFinalService());
+        return this.pesoFinalController;
+    }
+    public getPlantillaRepo(): PlantillaRepository {
+        if (!this.plantillaRepo) this.plantillaRepo = new PlantillaRepository(this.db);
+        return this.plantillaRepo;
+    }
+    public getPlantillaService(): PlantillaService {
+        if (!this.plantillaService) this.plantillaService = new PlantillaService(this.getPlantillaRepo(), this.getReporteService());
+        return this.plantillaService;
+    }
+    public getPlantillaController(): PlantillaController {
+        if (!this.plantillaController) this.plantillaController = new PlantillaController(this.getPlantillaService());
+        return this.plantillaController;
     }
 
 }

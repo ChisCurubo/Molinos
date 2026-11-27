@@ -4,7 +4,7 @@ import { IInfoService } from '../../ports/info/service_port/info.service.interfa
 const ok = (res: Response, data: any) => res.status(200).json({ success: true, data });
 const err = (res: Response, e: any, status = 500) => fail(res, e, status);
 
-import { CONFIG } from '../../config/config';
+import { CONFIG } from '../../config/config';
 import { fail } from '../../errors/responder';
 
 // Mapa estático de la API
@@ -116,8 +116,20 @@ export const API_MAP = {
                 { grupo: 'Viajes', metodo: 'POST',   ruta: '/viajes/:id/lineas',               descripcion: 'Asignar un lote al viaje. Solo se envía id_material_concentrado; el backend deriva humedad/seco/peso/tenores/gramos del lote y su análisis. total_concentrado_humedo opcional (si se omite despacha todo lo disponible); valor_total y concepto opcionales. El trigger descuenta stock y fija costo_maquila', body: { id_material_concentrado: 1, total_concentrado_humedo: 5, valor_total: 0 } },
                 { grupo: 'Viajes', metodo: 'DELETE', ruta: '/viajes/:idViaje/lineas/:idLinea',  descripcion: 'Eliminar una línea del viaje (el trigger devuelve stock al lote)' },
                 { grupo: 'Viajes', metodo: 'DELETE', ruta: '/viajes/:id',                       descripcion: 'Eliminar un viaje completo (borra sus líneas devolviendo stock y luego la cabecera)' },
+                // Reportes de viaje (INF + COSTEO + DETALLADOS) y lado SGS
+                { grupo: 'Reportes de Viaje', metodo: 'GET', ruta: '/reportes/viaje/:id', descripcion: 'Reporte de un viaje: INF + COSTEO + DETALLADO de cada lote. Query: maquila=proporcional|guardada', params: { maquila: 'proporcional' } },
+                { grupo: 'Reportes de Viaje', metodo: 'GET', ruta: '/reportes/viajes', descripcion: 'Consolidado de varios viajes o de un mes. Query: ids=1,2,3 | desde & hasta, id_minero (recorta a su parte), maquila, detallado=1', params: { ids: '1,2', desde: '2026-08-01', hasta: '2026-08-31' } },
+                { grupo: 'Reportes de Viaje', metodo: 'GET', ruta: '/reportes/lote/:id', descripcion: 'DETALLADO de un lote: volquetas, reparto entre viajes, saldo y merma' },
+                { grupo: 'Reportes de Viaje', metodo: 'GET', ruta: '/reportes/minero/:id', descripcion: 'DETALLADO de un minero: sus volquetas del rango y el lote en que se procesaron. Query: desde, hasta', params: { desde: '2026-08-01', hasta: '2026-08-31' } },
+                { grupo: 'Reportes de Viaje', metodo: 'GET', ruta: '/reportes/viajes/excel', descripcion: 'DESCARGA el .xlsx del reporte (INF + COSTEO + CONSOLIDADO + DET por lote, fórmulas vivas en el DETALLADO). Responde el ARCHIVO, no JSON: en el front usar fetch con credenciales + blob(). Query: ids=1,2,3 | desde & hasta, id_minero, maquila', params: { ids: '1,2', maquila: 'proporcional' } },
+                { grupo: 'Plantillas Excel', metodo: 'GET', ruta: '/plantillas/costeo-anual', descripcion: 'DESCARGA el .xlsx "RESUMEN DE MATERIALES PARA COSTEO {año}" (identidad por minero, 12 meses, resumen, inventario). Responde el ARCHIVO, no JSON: en el front usar fetch con credenciales + blob(). Query: anio, viajes=despachados|todos', params: { anio: '2026', viajes: 'despachados' } },
+                { grupo: 'Peso Final (SGS)', metodo: 'GET',    ruta: '/peso-final',     descripcion: 'Listar peso/tenores finales (opcional ?id_viaje=)' },
+                { grupo: 'Peso Final (SGS)', metodo: 'POST',   ruta: '/peso-final',     descripcion: 'Registrar el peso final de un viaje (409 si ya tiene uno)', body: { id_viaje: 1, fecha: '2026-08-20', peso_neto: 22.5, peso_seco: 21.9, tenor_inicial_sgs_au: 35.2, tenor_inicial_sgs_ag: 40.1 } },
+                { grupo: 'Peso Final (SGS)', metodo: 'GET',    ruta: '/peso-final/:id', descripcion: 'Detalle' },
+                { grupo: 'Peso Final (SGS)', metodo: 'PUT',    ruta: '/peso-final/:id', descripcion: 'Editar los campos enviados', body: { peso_seco: 21.8 } },
+                { grupo: 'Peso Final (SGS)', metodo: 'DELETE', ruta: '/peso-final/:id', descripcion: 'Eliminar' },
                 // Precios
-                { grupo: 'Precios', metodo: 'GET',  ruta: '/precios',        descripcion: 'Listar precios con filtros (id_minero | id_zona | alcance=general | activo). Cada fila trae alcance', params: { id_minero: '', id_zona: '', alcance: 'general', activo: 'true' } },
+                { grupo: 'Precios', metodo: 'GET',  ruta: '/precios',       descripcion: 'Listar precios con filtros (id_minero | id_zona | alcance=general | activo). Cada fila trae alcance', params: { id_minero: '', id_zona: '', alcance: 'general', activo: 'true' } },
                 { grupo: 'Precios', metodo: 'GET',  ruta: '/precio/calcular', descripcion: 'Simular precio aplicable', params: { idMinero: 1, metodo: 'por_gramo', tenorFalso: 10, fechaEntrada: '2026-08-01' } },
                 { grupo: 'Precios', metodo: 'POST', ruta: '/precios/lote',  descripcion: 'Registrar tarifas por lotes con versionado por alcance (minero/zona/general)', body: { id_minero: 1, metodo: 'por_gramo', fecha_inicio: '2026-07-03', intervalos: [{ min: 0, max: 10, precio_por_gramo: 150000, precio_por_tonelada: 0 }] } },
                 { grupo: 'Precios', metodo: 'PUT',  ruta: '/precios/:id',    descripcion: 'Editar un intervalo (inactiva el actual, inserta reemplazo activo)', body: { min: 0, max: 12, precio_por_gramo: 210000, precio_por_tonelada: 0 } },

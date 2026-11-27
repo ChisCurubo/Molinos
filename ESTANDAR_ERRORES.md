@@ -105,3 +105,20 @@ Siempre `console.error` del `ApiError` completo (incluye `requestId`) para depur
 1. Añadirlo a `src/errors/codigos.ts` (estado, descripción, acción del front).
 2. Aparece solo en `GET /info/errores`.
 3. Avisar al front para que lo agregue a su `switch`.
+
+## 7. Excepción: endpoints que responden un archivo (Excel)
+
+Las rutas de descarga **no** responden `{ success: true, data }`. Una respuesta exitosa es el **archivo binario**
+(`Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `Content-Disposition: attachment`).
+Hoy son dos, ambas `GET` bajo `/api/v1/material`:
+
+- `/plantillas/costeo-anual`
+- `/reportes/viajes/excel`
+
+Lo que **no** cambia: los errores. Se detectan antes de enviar el archivo (toda la consulta ocurre antes de escribir la
+primera cabecera), así que siguen el cuerpo estándar de la sección 1 (`success:false`, `error`, `code`, `status`,
+`requestId`), con `Content-Type: application/json`. El front distingue por el estado HTTP: `200` = archivo, `4xx/5xx` = JSON.
+
+Caso residual: si la conexión se cae **mientras** se escribe el archivo ya no se puede mandar JSON; el servidor corta la
+conexión y deja el motivo en el log (`[xlsx] fallo al escribir el archivo`). El navegador lo ve como descarga fallida.
+Detalle de uso para el front en `docs/frontend/EXCEL_PLANTILLAS_BACKEND.md`.

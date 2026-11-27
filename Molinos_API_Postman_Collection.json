@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "cb949f17-a5e5-4e8f-926c-ad60f7bcc9d6",
+    "_postman_id": "abbbe889-fe8f-414f-add8-1e6924ebe9ce",
     "name": "Molinos ERP v4 API (unificada) v1.0.0",
     "description": "API del sistema ERP para empresa minera Molinos de Colombia\n\nGENERADA automaticamente desde /info (API_MAP) por scripts/build-postman.js.\nNo editar a mano: al cambiar endpoints en info.controller.ts, re-ejecuta el script.\nConfigura la variable base_url (por defecto http://localhost:3005/api/v1). El login auto-guarda {{token}}; el resto hereda Bearer {{token}} a nivel de coleccion.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -129,10 +129,10 @@
                     "forgot-password"
                   ]
                 },
-                "description": "Generar contraseña temporal (DEV: retorna en body)",
+                "description": "Envía enlace de reset al correo (username debe ser email)",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"username\": \"david\"\n}",
+                  "raw": "{\n  \"username\": \"david@molinosdecolombia.com\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -162,10 +162,10 @@
                     "reset-password"
                   ]
                 },
-                "description": "Cambiar contraseña usando la temporal",
+                "description": "Cambiar contraseña con el token del correo",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"username\": \"david\",\n  \"tempPassword\": \"<temp>\",\n  \"nuevaPassword\": \"nueva123\"\n}",
+                  "raw": "{\n  \"token\": \"<token>\",\n  \"nuevaPassword\": \"nueva12345\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2376,6 +2376,321 @@
                   ]
                 },
                 "description": "Eliminar un viaje completo (borra sus líneas devolviendo stock y luego la cabecera)"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Reportes de Viaje",
+          "item": [
+            {
+              "name": "GET /reportes/viaje/:id",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/material/reportes/viaje/:id?maquila=proporcional",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "reportes",
+                    "viaje",
+                    ":id"
+                  ],
+                  "query": [
+                    {
+                      "key": "maquila",
+                      "value": "proporcional"
+                    }
+                  ]
+                },
+                "description": "Reporte de un viaje: INF + COSTEO + DETALLADO de cada lote. Query: maquila=proporcional|guardada"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /reportes/viajes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/material/reportes/viajes?ids=1%2C2&desde=2026-08-01&hasta=2026-08-31",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "reportes",
+                    "viajes"
+                  ],
+                  "query": [
+                    {
+                      "key": "ids",
+                      "value": "1,2"
+                    },
+                    {
+                      "key": "desde",
+                      "value": "2026-08-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-08-31"
+                    }
+                  ]
+                },
+                "description": "Consolidado de varios viajes o de un mes. Query: ids=1,2,3 | desde & hasta, id_minero (recorta a su parte), maquila, detallado=1"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /reportes/lote/:id",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/material/reportes/lote/:id",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "reportes",
+                    "lote",
+                    ":id"
+                  ]
+                },
+                "description": "DETALLADO de un lote: volquetas, reparto entre viajes, saldo y merma"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /reportes/minero/:id",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/material/reportes/minero/:id?desde=2026-08-01&hasta=2026-08-31",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "reportes",
+                    "minero",
+                    ":id"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-08-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-08-31"
+                    }
+                  ]
+                },
+                "description": "DETALLADO de un minero: sus volquetas del rango y el lote en que se procesaron. Query: desde, hasta"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /reportes/viajes/excel",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/material/reportes/viajes/excel?ids=1%2C2&maquila=proporcional",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "reportes",
+                    "viajes",
+                    "excel"
+                  ],
+                  "query": [
+                    {
+                      "key": "ids",
+                      "value": "1,2"
+                    },
+                    {
+                      "key": "maquila",
+                      "value": "proporcional"
+                    }
+                  ]
+                },
+                "description": "DESCARGA el .xlsx del reporte (INF + COSTEO + CONSOLIDADO + DET por lote, fórmulas vivas en el DETALLADO). Responde el ARCHIVO, no JSON: en el front usar fetch con credenciales + blob(). Query: ids=1,2,3 | desde & hasta, id_minero, maquila"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Plantillas Excel",
+          "item": [
+            {
+              "name": "GET /plantillas/costeo-anual",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/material/plantillas/costeo-anual?anio=2026&viajes=despachados",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "plantillas",
+                    "costeo-anual"
+                  ],
+                  "query": [
+                    {
+                      "key": "anio",
+                      "value": "2026"
+                    },
+                    {
+                      "key": "viajes",
+                      "value": "despachados"
+                    }
+                  ]
+                },
+                "description": "DESCARGA el .xlsx \"RESUMEN DE MATERIALES PARA COSTEO {año}\" (identidad por minero, 12 meses, resumen, inventario). Responde el ARCHIVO, no JSON: en el front usar fetch con credenciales + blob(). Query: anio, viajes=despachados|todos"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Peso Final (SGS)",
+          "item": [
+            {
+              "name": "GET /peso-final",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/material/peso-final",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "peso-final"
+                  ]
+                },
+                "description": "Listar peso/tenores finales (opcional ?id_viaje=)"
+              },
+              "response": []
+            },
+            {
+              "name": "POST /peso-final",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/material/peso-final",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "peso-final"
+                  ]
+                },
+                "description": "Registrar el peso final de un viaje (409 si ya tiene uno)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_viaje\": 1,\n  \"fecha\": \"2026-08-20\",\n  \"peso_neto\": 22.5,\n  \"peso_seco\": 21.9,\n  \"tenor_inicial_sgs_au\": 35.2,\n  \"tenor_inicial_sgs_ag\": 40.1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET /peso-final/:id",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/material/peso-final/:id",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "peso-final",
+                    ":id"
+                  ]
+                },
+                "description": "Detalle"
+              },
+              "response": []
+            },
+            {
+              "name": "PUT /peso-final/:id",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/material/peso-final/:id",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "peso-final",
+                    ":id"
+                  ]
+                },
+                "description": "Editar los campos enviados",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"peso_seco\": 21.8\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE /peso-final/:id",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/material/peso-final/:id",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "peso-final",
+                    ":id"
+                  ]
+                },
+                "description": "Eliminar"
               },
               "response": []
             }
