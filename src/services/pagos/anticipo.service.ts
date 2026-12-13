@@ -2,9 +2,9 @@ import { Pool, PoolConnection } from 'mysql2/promise';
 import { IAnticipoRepository, TerceroAnticipo } from '../../ports/pagos/repository_port/anticipo.repository.interface';
 import { IAnticipoService } from '../../ports/pagos/service_port/anticipo.service.interface';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const TERCEROS_VALIDOS: TerceroAnticipo[] = ['minero', 'dueno_volqueta', 'proveedor'];
 const NOMBRE_TERCERO: Record<TerceroAnticipo, string> = {
     minero: 'minero', dueno_volqueta: 'dueño de volqueta', proveedor: 'proveedor'

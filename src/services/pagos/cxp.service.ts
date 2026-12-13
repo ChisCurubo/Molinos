@@ -32,7 +32,7 @@ export class CuentasPorPagarService implements CuentasPorPagarServiceInterface {
     // Mes a mes, 50 por página (tope), filtrable por categoría/estado.
     async listarPaginado(filtros: { mes?: number; anio?: number; id_categoria?: number; estado?: string; page?: number; limit?: number }): Promise<any> {
         const page = Math.max(1, Number(filtros.page) || 1);
-        const limit = Math.min(50, Math.max(1, Number(filtros.limit) || 50));
+        const limit = Math.min(100, Math.max(1, Number(filtros.limit) || 50));
         const { rows, total } = await this.repo.listarPaginado({ ...filtros, page, limit });
         return { cuentas: rows, pagination: { page, limit, total, total_pages: Math.ceil(total / limit) || 1 } };
     }

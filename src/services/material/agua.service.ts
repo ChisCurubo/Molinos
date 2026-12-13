@@ -4,6 +4,7 @@ import { IAguaPlantaService } from '../../ports/material/service_port/agua.servi
 import { IVehiculoRepository } from '../../ports/material/repository_port/volqueta.repository.interface';
 import { CombustibleService } from '../../services/pagos/combustible.service';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
 
 export class AguaPlantaService implements IAguaPlantaService {
     private repo: IAguaPlantaRepository;
@@ -96,7 +97,7 @@ export class AguaPlantaService implements IAguaPlantaService {
         }
     }
 
-    async listar(fechaDesde: string, fechaHasta: string): Promise<AguaPlantaSQL[]> {
+    async listar(fechaDesde?: string, fechaHasta?: string): Promise<AguaPlantaSQL[]> {
         return await this.repo.listar(fechaDesde, fechaHasta);
     }
 
@@ -186,7 +187,6 @@ export class AguaPlantaService implements IAguaPlantaService {
         }
 
         // Redondear a 2 decimales para evitar ruido de floats
-        const r2 = (n: number) => Math.round(n * 100) / 100;
         const duenos = Array.from(porDueno.values()).map(g => ({
             ...g,
             resumen: {

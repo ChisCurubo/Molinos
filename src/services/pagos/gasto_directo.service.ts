@@ -1,9 +1,9 @@
 import { IGastoDirectoRepository } from '../../ports/pagos/repository_port/gasto_directo.repository.interface';
 import { IGastoDirectoService } from '../../ports/pagos/service_port/gasto_directo.service.interface';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export class GastoDirectoService implements IGastoDirectoService {
     constructor(private repo: IGastoDirectoRepository) {}

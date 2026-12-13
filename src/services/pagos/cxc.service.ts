@@ -4,9 +4,9 @@ import { ICategoriaCxCRepository, ICuentasPorCobrarRepository } from '../../port
 import { CategoriaCxCRepository } from '../../repositories/pagos/cxc.repository';
 import { CategoriaCxcSQL } from '../../models/pagos/sql/categoria_cxc.sql';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const hoy = () => new Date().toISOString().slice(0, 10);
 const CAMPOS_DEUDOR = ['id_empleado', 'id_minero', 'id_dueno_volqueta', 'id_proveedor'];
 
@@ -45,7 +45,7 @@ export class CuentasPorCobrarService implements ICuentasPorCobrarService {
     // Mes a mes, 50 por página (tope), filtrable por categoría/estado.
     async listarPaginado(filtros: { mes?: number; anio?: number; id_categoria?: number; estado?: string; page?: number; limit?: number }): Promise<any> {
         const page = Math.max(1, Number(filtros.page) || 1);
-        const limit = Math.min(50, Math.max(1, Number(filtros.limit) || 50));
+        const limit = Math.min(100, Math.max(1, Number(filtros.limit) || 50));
         const { rows, total } = await this.repo.listarPaginado({ ...filtros, page, limit });
         return { cuentas: rows, pagination: { page, limit, total, total_pages: Math.ceil(total / limit) || 1 } };
     }

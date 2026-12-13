@@ -61,8 +61,8 @@ export class ContratoAlquilerService implements IContratoAlquilerService {
                 id_proveedor: data.id_proveedor,
                 concepto: data.concepto,
                 valor_mensual: valorMensual,
-                fecha_inicio: fechaInicio,
-                fecha_fin: fechaFin,
+                fecha_inicio: toYMD(fechaInicio) as any,
+                fecha_fin: toYMD(fechaFin) as any,
                 contrato_url: data.contrato_url ?? null
             } as any, conn);
 
@@ -71,7 +71,7 @@ export class ContratoAlquilerService implements IContratoAlquilerService {
                     id_tipo: data.id_tipo ?? null,
                     id_proveedor: data.id_proveedor,
                     id_contrato: idContrato,
-                    fecha_inicio: fecha as any,
+                    fecha_inicio: toYMD(fecha) as any, // texto YYYY-MM-DD: un Date lo escribiría mysql2 en hora local (corre el día en UTC-5)
                     concepto: `${data.concepto} - ${MESES[fecha.getUTCMonth()]} ${fecha.getUTCFullYear()}`,
                     valor: valorMensual
                 } as any, conn);

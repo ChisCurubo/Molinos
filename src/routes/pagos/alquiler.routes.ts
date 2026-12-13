@@ -1,7 +1,8 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
-import { upComprobante, upContrato } from '../../helpers/upload.middleware';
+import { upComprobante, upContrato } from '../../helpers/upload.middleware';
 import { validarDinero } from '../../helpers/validar.middleware';
 const router = Router();
 const tipoAlquilerController = factory.pagos.getTipoAlquilerController();
@@ -17,7 +18,7 @@ router.put('/tipos/:id', tipoAlquilerController.update);
 router.delete('/tipos/:id', tipoAlquilerController.delete);
 
 // Abonos de alquiler (rutas específicas antes de /:id)
-router.get('/abonos', pagoAlquilerController.listarAbonos);
+router.get('/abonos', paginable({ sql: true }), pagoAlquilerController.listarAbonos);
 router.patch('/abonos/:idAbono', upComprobante, validarDinero, pagoAlquilerController.actualizarAbono);
 router.delete('/abonos/:idAbono', pagoAlquilerController.eliminarAbono);
 
@@ -30,7 +31,7 @@ router.put('/contratos/:id', upContrato, contratoAlquilerController.update);
 router.delete('/contratos/:id', contratoAlquilerController.delete);
 
 // CRUD del alquiler (cobro mensual puntual — generado por un contrato o creado suelto)
-router.get('/', alquilerController.list);
+router.get('/', paginable(), alquilerController.list);
 router.post('/', alquilerController.create);
 router.get('/:id', alquilerController.getById);
 router.put('/:id', alquilerController.update);

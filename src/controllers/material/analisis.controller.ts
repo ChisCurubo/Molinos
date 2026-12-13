@@ -104,7 +104,14 @@ export class AnalisisController {
       try {
           const idEntrada = req.query.id_entrada;
           if (!idEntrada) {
-              fail(res, AppError.http(400, 'id_entrada es requerido'));
+              // Sin id_entrada: listado general (paginable con ?pagina=&por_pagina=&q=&orden=).
+              const n = (v: unknown) => (v ? Number(v) : undefined);
+              const s = (v: unknown) => (v ? String(v) : undefined);
+              const data = await this.analisisService.listarTodos({
+                  id_tipo_analisis: n(req.query.id_tipo_analisis), id_minero: n(req.query.id_minero), id_mina: n(req.query.id_mina),
+                  estado_pago: s(req.query.estado_pago), desde: s(req.query.desde), hasta: s(req.query.hasta),
+              });
+              res.status(200).json({ success: true, data });
               return;
           }
           const data = await this.analisisService.obtenerTodosPorEntrada(Number(idEntrada));

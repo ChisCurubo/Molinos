@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
@@ -57,7 +58,7 @@ router.post('/', upComprobante, validarDinero, controller.registrar);
  *     responses:
  *       200: { description: Lista de ingresos }
  */
-router.get('/', controller.listar);
+router.get('/', paginable(), controller.listar);
 
 /**
  * @swagger

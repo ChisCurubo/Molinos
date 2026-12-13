@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "abbbe889-fe8f-414f-add8-1e6924ebe9ce",
+    "_postman_id": "a66b52ed-f043-4fd2-9e3d-4d607c8f5f03",
     "name": "Molinos ERP v4 API (unificada) v1.0.0",
     "description": "API del sistema ERP para empresa minera Molinos de Colombia\n\nGENERADA automaticamente desde /info (API_MAP) por scripts/build-postman.js.\nNo editar a mano: al cambiar endpoints en info.controller.ts, re-ejecuta el script.\nConfigura la variable base_url (por defecto http://localhost:3005/api/v1). El login auto-guarda {{token}}; el resto hereda Bearer {{token}} a nivel de coleccion.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -342,7 +342,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{base_url}}/material/entradas?desde=2026-01-01&hasta=2026-12-31&estado=&id_mina=&id_minero=&limit=50&offset=0",
+                  "raw": "{{base_url}}/material/entradas?fechaDesde=2026-01-01&fechaHasta=2026-12-31&estado=&q=&pagina=1&por_pagina=20&orden=-fecha_llegada",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -352,11 +352,11 @@
                   ],
                   "query": [
                     {
-                      "key": "desde",
+                      "key": "fechaDesde",
                       "value": "2026-01-01"
                     },
                     {
-                      "key": "hasta",
+                      "key": "fechaHasta",
                       "value": "2026-12-31"
                     },
                     {
@@ -364,24 +364,24 @@
                       "value": ""
                     },
                     {
-                      "key": "id_mina",
+                      "key": "q",
                       "value": ""
                     },
                     {
-                      "key": "id_minero",
-                      "value": ""
+                      "key": "pagina",
+                      "value": "1"
                     },
                     {
-                      "key": "limit",
-                      "value": "50"
+                      "key": "por_pagina",
+                      "value": "20"
                     },
                     {
-                      "key": "offset",
-                      "value": "0"
+                      "key": "orden",
+                      "value": "-fecha_llegada"
                     }
                   ]
                 },
-                "description": "Listar entradas"
+                "description": "Listar entradas PAGINADO (20 por página). Responde { data: [...], meta: { pagina, por_pagina, total, paginas } }. orden=campo|-campo (fecha_llegada, numero_volqueta, mina, minero, peso_llegada_planta, tenor, precio_total, estado). limit/offset = modo legado"
               },
               "response": []
             },
@@ -2525,6 +2525,117 @@
                   ]
                 },
                 "description": "DESCARGA el .xlsx del reporte (INF + COSTEO + CONSOLIDADO + DET por lote, fórmulas vivas en el DETALLADO). Responde el ARCHIVO, no JSON: en el front usar fetch con credenciales + blob(). Query: ids=1,2,3 | desde & hasta, id_minero, maquila"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Tarifas de Cálculo",
+          "item": [
+            {
+              "name": "GET /tarifa-calculo",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/material/tarifa-calculo",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "tarifa-calculo"
+                  ]
+                },
+                "description": "Listar las tarifas globales de cálculo (p. ej. flete_ton_seca)"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /tarifa-calculo/:id",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/material/tarifa-calculo/:id",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "tarifa-calculo",
+                    ":id"
+                  ]
+                },
+                "description": "Ver una tarifa"
+              },
+              "response": []
+            },
+            {
+              "name": "POST /tarifa-calculo",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/material/tarifa-calculo",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "tarifa-calculo"
+                  ]
+                },
+                "description": "Crear una tarifa: codigo único (minúsculas/números/guion bajo, 3-50), valor >= 0",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"nueva_tarifa\",\n  \"valor\": 15000,\n  \"descripcion\": \"Ejemplo\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /tarifa-calculo/:id",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/material/tarifa-calculo/:id",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "material",
+                    "tarifa-calculo",
+                    ":id"
+                  ]
+                },
+                "description": "Editar valor / descripcion / vigente_desde. El codigo no cambia y no hay DELETE (el sistema referencia las tarifas por código)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"valor\": 16000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               },
               "response": []
             }
@@ -9446,6 +9557,468 @@
                   ]
                 },
                 "description": "9. Anular la cuenta. Ojo: si quedan abonos da 409 → primero elimina todos los abonos (paso 8) y luego anula"
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "informes  (/api/v1/informes)",
+      "description": "",
+      "item": [
+        {
+          "name": "Dashboards",
+          "item": [
+            {
+              "name": "GET /dashboard/material",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/material?desde=2026-06-01&hasta=2026-11-30",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "material"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-06-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-11-30"
+                    }
+                  ]
+                },
+                "description": "Dashboard de Material y viajes: KPIs, entradas por mes, top minas/mineros, tenor, inventario, viajes y alertas. Roles 1 y 3. Sin fechas = últimos 6 meses"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/procesamiento",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/procesamiento?desde=2026-06-01&hasta=2026-11-30",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "procesamiento"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-06-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-11-30"
+                    }
+                  ]
+                },
+                "description": "Dashboard de Procesamiento y análisis: lotes de concentrado, maquila, merma, laboratorio y alertas. Roles 1 y 3. Sin fechas = últimos 6 meses"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Analítica",
+          "item": [
+            {
+              "name": "GET /trazabilidad/lote/:id",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/trazabilidad/lote/:id",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "trazabilidad",
+                    "lote",
+                    ":id"
+                  ]
+                },
+                "description": "Recorrido de un lote: etapas (recibido → aportado → concentrado → vendido/queda), oro comprado/vendido/merma, costos, tiempos, viajes y advertencias. Roles 1 y 3"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/viajes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/viajes?desde=2026-06-01&hasta=2026-11-30",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "viajes"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-06-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-11-30"
+                    }
+                  ]
+                },
+                "description": "Cumplimiento de viajes: oro comprado vs vendido, merma, recuperación, planta vs SGS y semáforo por viaje. Roles 1 y 3"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/calidad",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/calidad?desde=2026-06-01&hasta=2026-11-30",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "calidad"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-06-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-11-30"
+                    }
+                  ]
+                },
+                "description": "Calidad por mina y minero: tenor ponderado, desviación, consistencia, humedad y tendencia mensual. Roles 1 y 3"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/rentabilidad",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/rentabilidad?desde=2026-06-01&hasta=2026-11-30",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "rentabilidad"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-06-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-11-30"
+                    }
+                  ]
+                },
+                "description": "Rentabilidad por mina: costos directos, excedente, costo por gramo y por tonelada. Roles 1 y 3"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/ciclo",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/ciclo?desde=2026-06-01&hasta=2026-11-30",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "ciclo"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-06-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-11-30"
+                    }
+                  ]
+                },
+                "description": "Tiempo de ciclo: días de acopio, de proceso y de espera hasta el viaje por lote. Roles 1 y 3"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/laboratorio",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/laboratorio?desde=2026-06-01&hasta=2026-11-30",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "laboratorio"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-06-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-11-30"
+                    }
+                  ]
+                },
+                "description": "Laboratorio: cobertura de análisis y brecha entre tenor pagado y analizado (con y sin atípicos). Roles 1 y 3"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Finanzas",
+          "item": [
+            {
+              "name": "GET /dashboard/pagos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/pagos?desde=2026-01-01&hasta=2026-12-31",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "pagos"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-01-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-12-31"
+                    }
+                  ]
+                },
+                "description": "Dashboard de Pagos (tesorería): flujo de caja real por mes, cuentas por pagar/cobrar, antigüedad de saldos, acreedores, vencimientos, préstamos y pagos de material/flete/agua. Roles 1, 2 y 6"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/nomina",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/nomina?desde=2026-01-01&hasta=2026-12-31",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "nomina"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-01-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-12-31"
+                    }
+                  ]
+                },
+                "description": "Dashboard de Nómina: liquidaciones por quincena, descuentos, CxP de nómina, turnos, ausentismo, bonos y préstamos a empleados. Roles 1, 2 y 6"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/gastos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/gastos?desde=2026-01-01&hasta=2026-12-31",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "gastos"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-01-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-12-31"
+                    }
+                  ]
+                },
+                "description": "Gastos por sección y categoría con % del total, tendencia mensual, comparación con el periodo anterior, mayores gastos y terceros. Roles 1, 2 y 6"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/ingresos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/ingresos?desde=2026-01-01&hasta=2026-12-31",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "ingresos"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-01-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-12-31"
+                    }
+                  ]
+                },
+                "description": "Ingresos: de dónde entra el dinero (financiación, socios, ventas, cobros), por cuenta bancaria y cuentas por cobrar. Roles 1, 2 y 6"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/prestamos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/prestamos?desde=2026-01-01&hasta=2026-12-31",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "prestamos"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-01-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-12-31"
+                    }
+                  ]
+                },
+                "description": "Préstamos: financieros (deuda, intereses, abonos) y a empleados (prestado, cobrado, por cobrar). Roles 1, 2 y 6"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/impuestos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/impuestos?desde=2026-01-01&hasta=2026-12-31",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "impuestos"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-01-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-12-31"
+                    }
+                  ]
+                },
+                "description": "Impuestos: 4x1000, retenciones, IVA y su peso sobre el gasto. Roles 1, 2 y 6"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /dashboard/resumen-financiero",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/informes/dashboard/resumen-financiero?desde=2026-01-01&hasta=2026-12-31",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "informes",
+                    "dashboard",
+                    "resumen-financiero"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "2026-01-01"
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "2026-12-31"
+                    }
+                  ]
+                },
+                "description": "Tablero ejecutivo: indicadores con variación contra el periodo anterior, posición de hoy, razones y alertas priorizadas. Roles 1, 2 y 6"
               },
               "response": []
             }

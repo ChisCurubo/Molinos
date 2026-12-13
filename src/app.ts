@@ -54,12 +54,12 @@ app.use(rutaNoEncontrada);
 // Manejador de errores: SIEMPRE al final, después de las rutas (si no, Express lo ignora).
 app.use(errorHandler);
 
-const PORT = CONFIG.serverPort;
+const PORT = Number(CONFIG.serverPort);
 
 // Inicializamos los servicios globales (como el caché) a través del factory principal
 factory.init().then(() => {
-    app.listen(PORT, () => {
-        console.log(`[Server] Servidor corriendo en http://localhost:${PORT}`);
+    app.listen(PORT, CONFIG.host, () => {
+        console.log(`[Server] Servidor corriendo en http://${CONFIG.host}:${PORT}`);
         console.log(resumenArranque());
     });
 }).catch(err => {

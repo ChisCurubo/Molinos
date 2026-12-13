@@ -439,9 +439,15 @@ router.post('/entrada', upAcpm, materialController.registrarLlegada);
  *         schema:
  *           type: string
  *         description: Estado (ej. 'PENDIENTE')
+ *       - { in: query, name: q, schema: { type: string }, description: 'Busca en N° de volqueta, mina, minero (nombre o alias), placa y dueño' }
+ *       - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
+ *       - { in: query, name: por_pagina, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+ *       - { in: query, name: orden, schema: { type: string }, description: 'campo o -campo (desc). Permitidos: fecha_llegada, numero_volqueta, mina, minero, peso_llegada_planta, tenor, precio_total, estado' }
+ *       - { in: query, name: limit, schema: { type: integer }, description: 'LEGADO (se ignora si viene pagina/por_pagina). Máx 5000' }
+ *       - { in: query, name: offset, schema: { type: integer }, description: 'LEGADO' }
  *     responses:
  *       200:
- *         description: Lista de entradas
+ *         description: 'Página de entradas. { success, data: [...], meta: { pagina, por_pagina, total, paginas } }. Sin parámetros: página 1 de 20.'
  */
 router.get('/entradas', materialController.listarEntradas);
 

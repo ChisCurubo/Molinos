@@ -16,6 +16,7 @@ export interface IAnalisisService {
     agregarValorAnalisis(identificador: string | number, valor_analisis: number): Promise<void>;
     obtenerCabezaPorEntrada(id_entrada: number): Promise<any | null>;
     obtenerTodosPorEntrada(id_entrada: number): Promise<any[]>;
+    listarTodos(f: { id_tipo_analisis?: number; id_minero?: number; id_mina?: number; estado_pago?: string; desde?: string; hasta?: string }): Promise<any[]>;
     eliminarAnalisis(id: number): Promise<void>;
     obtenerPorId(id: number): Promise<Analisis | null>;
     listarPorMinero(id_minero: number): Promise<any[]>;

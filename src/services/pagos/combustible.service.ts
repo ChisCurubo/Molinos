@@ -2,11 +2,11 @@ import { PoolConnection } from 'mysql2/promise';
 import { ICombustibleRepository, CombustibleRow, CrearCombustibleDTO, ResumenMensualCombustibleRow } from '../../ports/pagos/repository_port/combustible.repository.interface';
 import { ICombustibleService, SyncAcpmParams } from '../../ports/pagos/service_port/combustible.service.interface';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
 
 export { SyncAcpmParams };
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 function periodoVacio(periodo: string): ResumenMensualCombustibleRow {
     return { periodo, cantidad: 0, total: 0, total_efectivo: 0, total_credito: 0, total_vehiculo: 0, total_planta: 0, total_maquinaria: 0, total_otro: 0 };
@@ -105,7 +105,6 @@ export class CombustibleService implements ICombustibleService {
                 flete_neto: fleteNeto
             };
         });
-        const r2 = (n: number) => Math.round(n * 100) / 100;
         return {
             id_dueno: idDueno,
             total_flete_bruto: r2(detalle.reduce((s, d) => s + d.flete_bruto, 0)),

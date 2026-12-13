@@ -27,7 +27,7 @@ const POR_ERRNO: Record<number, { code: CodigoError; status: number }> = {
     3819: { code: 'BUSINESS_RULE', status: 400 },
     1644: { code: 'BUSINESS_RULE', status: 400 }, // SIGNAL de un trigger: el mensaje es de negocio y se muestra
 };
-const ERRORES_RED = ['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'PROTOCOL_CONNECTION_LOST', 'ECONNRESET'];
+export const ERRORES_RED = ['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'PROTOCOL_CONNECTION_LOST', 'ECONNRESET', 'EHOSTUNREACH', 'ENETUNREACH', 'EAI_AGAIN', 'EPIPE', 'ECONNABORTED'];
 
 // shortcut: heurística transitoria. Servicios viejos lanzan `new Error('X no encontrado')` sin estado; se responde 404.
 // Cuando todos lancen AppError.noEncontrado(...) esta regla se puede borrar.

@@ -62,7 +62,7 @@ export class AguaPlantaRepository implements IAguaPlantaRepository {
     // 5.2 Listar viajes de agua con dueño
     // NOTA: valor_total es BRUTO (valor_viaje×cantidad). El ACPM se deriva de Combustible
     // (fuente única) y valor_neto = valor_total − acpm es lo que se le paga al dueño.
-    async listar(fechaDesde: string, fechaHasta: string): Promise<AguaPlantaSQL[]> {
+    async listar(fechaDesde?: string, fechaHasta?: string): Promise<AguaPlantaSQL[]> {
         const query = `
             SELECT
                 ap.id,
@@ -78,10 +78,10 @@ export class AguaPlantaRepository implements IAguaPlantaRepository {
                 ap.created_at
             FROM agua_planta ap
             JOIN dueno_volqueta dv ON dv.id = ap.id_dueno_volqueta
-            WHERE ap.fecha BETWEEN ? AND ?
-            ORDER BY ap.fecha DESC
+            WHERE ap.fecha >= COALESCE(?, '0001-01-01') AND ap.fecha <= COALESCE(?, '9999-12-31')
+            ORDER BY ap.fecha DESC, ap.id DESC
         `;
-        const [rows] = await this.pool.execute<RowDataPacket[]>(query, [fechaDesde, fechaHasta]);
+        const [rows] = await this.pool.execute<RowDataPacket[]>(query, [fechaDesde ?? null, fechaHasta ?? null]);
         return rows as AguaPlantaSQL[];
     }
 

@@ -51,12 +51,8 @@ export class AguaPlantaController {
 
     public listar = async (req: Request, res: Response): Promise<void> => {
         try {
-            const { desde, hasta } = req.query;
-            if (!desde || !hasta) {
-                fail(res, AppError.http(400, 'Se requieren fechas desde y hasta'));
-                return;
-            }
-            const viajes = await this.service.listar(desde as string, hasta as string);
+            const { desde, hasta } = req.query; // opcionales: sin fechas lista todo (paginado)
+            const viajes = await this.service.listar(desde as string | undefined, hasta as string | undefined);
             res.status(200).json({ success: true, data: viajes });
         } catch (error: any) {
             fail(res, error);

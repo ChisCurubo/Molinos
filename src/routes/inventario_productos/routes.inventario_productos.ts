@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
@@ -14,7 +15,7 @@ router.get('/productos/:id', productoController.getById);
 router.put('/productos/:id', productoController.update);
 router.delete('/productos/:id', productoController.delete);
 
-router.get('/movimientos', movimientoController.list);
+router.get('/movimientos', paginable(), movimientoController.list);
 router.post('/movimientos', movimientoController.create);
 router.delete('/movimientos/:id', movimientoController.delete);
 

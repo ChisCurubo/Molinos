@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { AppError, DetalleError } from './app-error';
-import { ErrorNormalizado, normalizarError } from './normalizar';
+import { ERRORES_RED, ErrorNormalizado, normalizarError } from './normalizar';
 
 /**
  * CUERPO ESTÁNDAR DE ERROR (el contrato con el front). Ver ESTANDAR_ERRORES.md.
@@ -65,7 +65,7 @@ function registrar(req: Request | undefined, n: ErrorNormalizado, original: unkn
 export function fail(res: Response, e: unknown, estadoSugerido?: number): Response {
     // `estadoSugerido` (solo 4xx) aplica ÚNICAMENTE a errores "planos" sin estado propio: lo usan los controladores
     // migrados que antes decían `res.status(404)...` para ese caso. Un AppError/HttpError/MySQL conserva el suyo.
-    if (estadoSugerido && estadoSugerido >= 400 && estadoSugerido < 500 && (e as any)?.constructor === Error) {
+    if (estadoSugerido && estadoSugerido >= 400 && estadoSugerido < 500 && (e as any)?.constructor === Error && !ERRORES_RED.includes((e as any)?.code)) { // un fallo de red/BD no es 4xx: lo resuelve normalizarError (503 genérico)
         e = AppError.http(estadoSugerido, (e as Error).message);
     }
     const n = normalizarError(e);

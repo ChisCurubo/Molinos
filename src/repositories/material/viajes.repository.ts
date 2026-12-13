@@ -362,7 +362,7 @@ export class ViajesRepository implements IViajesRepository {
         if (f.numero_viaje) { where.push('v.numero_viaje LIKE ?'); params.push(`%${f.numero_viaje}%`); }
         if (f.id_lote)      { where.push('v.id IN (SELECT id_viaje FROM viaje_material WHERE id_material_concentrado = ?)'); params.push(Number(f.id_lote)); }
         if (f.codigo_lote)  { where.push('v.id IN (SELECT vm2.id_viaje FROM viaje_material vm2 JOIN material_concentrado mc2 ON mc2.id = vm2.id_material_concentrado WHERE mc2.codigo LIKE ?)'); params.push(`%${f.codigo_lote}%`); }
-        const lim = this.sanitInt(f.limit, 1000, 5000);
+        const lim = this.sanitInt(f.limit, 1000, 100000);
         const off = this.sanitInt(f.offset, 0);
         const query = `
             SELECT v.id, v.numero_viaje, v.fecha, v.estado, v.comentarios,

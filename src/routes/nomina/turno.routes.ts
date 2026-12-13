@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
@@ -48,7 +49,7 @@ const tipoTurnoController = factory.nomina.getTipoTurnoController();
  *       200:
  *         description: Lista de turnos
  */
-router.get('/', turnoController.list);
+router.get('/', paginable(), turnoController.list);
 
 // Rutas literales (antes del /:id genérico, mismo patrón que empleado.routes.ts: si van
 // después, '/:id' las captura primero — 'tipos'/'upsert'/'dia' -> Number('tipos')=NaN).
