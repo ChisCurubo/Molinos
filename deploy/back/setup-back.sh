@@ -14,7 +14,9 @@ fi
 if [ ! -f "$BASE/front_url.env" ]; then
   printf 'FRONT_URL=\nCOOKIE_SECURE=true\n' > "$BASE/front_url.env"
 fi
-cat "$BASE/db.env" "$BASE/secrets.env" "$BASE/front_url.env" > "$BASE/.env"; chmod 600 "$BASE/.env"
+# smtp.env es opcional (SMTP_HOST, SMTP_PORT, SMTP_FROM, SMTP_USER, SMTP_PASS); sin él no se envían correos.
+[ -f "$BASE/smtp.env" ] || : > "$BASE/smtp.env"
+cat "$BASE/db.env" "$BASE/secrets.env" "$BASE/front_url.env" "$BASE/smtp.env" > "$BASE/.env"; chmod 600 "$BASE/.env"
 cd "$HERE"
 docker compose --env-file "$BASE/.env" up -d --build
 docker image prune -f >/dev/null || true

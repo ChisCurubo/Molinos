@@ -40,6 +40,12 @@ services:
       FRONTEND_URL: ${FRONT_URL:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       SUPER_ADMIN_USERNAME: chris
+      # Correo (recuperar contraseña). Vienen de /opt/molinos/smtp.env; vacíos = el correo queda desactivado.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
       STORAGE_DRIVER: minio
       MINIO_ENDPOINT: minio
       MINIO_PORT: 9000
