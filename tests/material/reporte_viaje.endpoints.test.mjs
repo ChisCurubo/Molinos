@@ -1,3 +1,4 @@
+import 'dotenv/config'; // lee LOGIN_USER / LOGIN_PASS del .env (nunca van en el código)
 /**
  * Test de endpoints del REPORTE DE VIAJE (INF + COSTEO + DETALLADOS) y de PESO FINAL (SGS).
  *  - Reportes: solo lectura sobre los viajes reales de la BD; se verifican invariantes (sumas, anti doble conteo).
@@ -6,8 +7,8 @@
  * Requisitos: server en :3005.   Uso: node tests/material/reporte_viaje.endpoints.test.mjs
  */
 const BASE = process.env.BASE_URL || 'http://localhost:3005/api/v1';
-const USER = process.env.LOGIN_USER || 'david@molinosdecolombia.com';
-const PASS = process.env.LOGIN_PASS || 'molinos2026';
+const USER = process.env.LOGIN_USER;
+const PASS = process.env.LOGIN_PASS;
 
 const near = (a, b, eps = 0.05) => Math.abs(Number(a) - Number(b)) <= eps;
 const results = [];
@@ -163,7 +164,7 @@ async function main() {
     console.log('\n===== PESO FINAL (CRUD + SGS en el reporte) =====');
     const RUN = Date.now().toString().slice(-6);
     r = await req('POST', '/material/viajes', { numero_viaje: `ZZ_TEST_${RUN}`, fecha: '2026-01-01', comentarios: 'test reporte' });
-    const idViaje = r.j?.data?.id ?? r.j?.data;
+    const idViaje = r.j?.id ?? r.j?.data?.id ?? r.j?.data;
     let idPeso;
     if (r.status === 403) {
         // /material solo se ESCRIBE con rol 3 (materiales) o super admin; el rol 1 (admin) solo lee.

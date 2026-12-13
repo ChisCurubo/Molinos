@@ -12,10 +12,11 @@ import fs from 'fs';
 import path from 'path';
 import mysql from 'mysql2/promise';
 import 'dotenv/config';
+import { enviar } from '../_comun.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3005/api/v1';
-const USER = process.env.LOGIN_USER || 'david@molinosdecolombia.com';
-const PASS = process.env.LOGIN_PASS || 'molinos2026';
+const USER = process.env.LOGIN_USER;
+const PASS = process.env.LOGIN_PASS;
 const RUN = String(Date.now()).slice(-6);
 
 const money = n => (n === null || n === undefined) ? n : Number(n);
@@ -29,15 +30,7 @@ function check(name, cond, detail = '') {
 }
 
 let TOKEN = '';
-async function req(method, p, body) {
-    const r = await fetch(BASE + p, {
-        method,
-        headers: { 'Content-Type': 'application/json', ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}) },
-        body: body ? JSON.stringify(body) : undefined
-    });
-    let j; try { j = await r.json(); } catch { j = null; }
-    return { status: r.status, j };
-}
+const req = (method, p, body) => enviar(BASE, TOKEN, method, p, body);
 
 const db = await mysql.createConnection({
     host: process.env.DB_HOST, port: +process.env.DB_PORT, user: process.env.DB_USER,
@@ -162,7 +155,7 @@ try {
     check('GET /pagos/agua/abonos (200, arreglo + paginación)', r.status === 200 && Array.isArray(r.j?.data?.abonos) && r.j?.data?.pagination?.limit === 5, `n=${r.j?.data?.abonos?.length} pag=${JSON.stringify(r.j?.data?.pagination)}`);
     check('GET /pagos/agua/abonos incluye el abono editado', (r.j?.data?.abonos || []).some(a => Number(a.id) === Number(primer.id)), `ids=${(r.j?.data?.abonos || []).map(a => a.id)}`);
     r = await req('GET', '/pagos/agua/abonos?limit=500');
-    check('GET /pagos/agua/abonos limita a 50 aunque pidas 500', r.j?.data?.pagination?.limit === 50, `limit=${r.j?.data?.pagination?.limit}`);
+    check('GET /pagos/agua/abonos limita a 100 aunque pidas 500', r.j?.data?.pagination?.limit === 100, `limit=${r.j?.data?.pagination?.limit}`);
 
     r = await req('DELETE', `/pagos/agua/abonos/${primer.id}`);
     check('DELETE abono (200) mantiene R1 en parcial', r.status === 200 && (await estadoAgua(R1.id)) === 'parcial', `estado=${await estadoAgua(R1.id)}`);

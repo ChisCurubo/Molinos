@@ -16,8 +16,8 @@ import mysql from 'mysql2/promise';
 import 'dotenv/config';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3005/api/v1';
-const USER = process.env.LOGIN_USER || 'david@molinosdecolombia.com';
-const PASS = process.env.LOGIN_PASS || 'molinos2026';
+const USER = process.env.LOGIN_USER;
+const PASS = process.env.LOGIN_PASS;
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
 
@@ -274,7 +274,7 @@ async function main() {
     if (nuevo.status === 403) {
         console.log('  ⚠️  OMITIDO: este usuario no puede escribir en /material (403). Corre con LOGIN_USER/LOGIN_PASS de rol 3 o super admin.');
     } else {
-        const idViaje = nuevo.j?.data?.id ?? nuevo.j?.data;
+        const idViaje = nuevo.j?.id ?? nuevo.j?.data?.id ?? nuevo.j?.data;
         try {
             check('crea viaje aislado', nuevo.status < 300 && !!idViaje, `status=${nuevo.status}`);
             const { r: rr, wb } = await descargar(`/material/reportes/viajes/excel?ids=${idViaje}`);

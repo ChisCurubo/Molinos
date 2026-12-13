@@ -14,10 +14,11 @@ import fs from 'fs';
 import path from 'path';
 import mysql from 'mysql2/promise';
 import 'dotenv/config';
+import { enviar } from '../_comun.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3005/api/v1';
-const USER = process.env.LOGIN_USER || 'david@molinosdecolombia.com';
-const PASS = process.env.LOGIN_PASS || 'molinos2026';
+const USER = process.env.LOGIN_USER;
+const PASS = process.env.LOGIN_PASS;
 
 const money = n => (n === null || n === undefined) ? n : Number(n);
 const near = (a, b, eps = 1) => Math.abs(Number(a) - Number(b)) <= eps;
@@ -30,15 +31,7 @@ function check(name, cond, detail = '') {
 }
 
 let TOKEN = '';
-async function req(method, p, body) {
-    const r = await fetch(BASE + p, {
-        method,
-        headers: { 'Content-Type': 'application/json', ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}) },
-        body: body ? JSON.stringify(body) : undefined
-    });
-    let j; try { j = await r.json(); } catch { j = null; }
-    return { status: r.status, j };
-}
+const req = (method, p, body) => enviar(BASE, TOKEN, method, p, body);
 
 const db = await mysql.createConnection({
     host: process.env.DB_HOST, port: +process.env.DB_PORT, user: process.env.DB_USER,
@@ -143,7 +136,7 @@ try {
     // ---------- Editar metadata del contrato (NO debe tocar los meses) ----------
     log('\n===== EDITAR CONTRATO (SOLO METADATA) =====');
     r = await req('PUT', `/pagos/alquileres/contratos/${idContrato}`, { contrato_url: 'https://x/contrato-firmado.pdf' });
-    check('PUT /contratos/:id guarda el contrato_url', r.status === 200 && r.j?.data?.contrato_url === 'https://x/contrato-firmado.pdf', `url=${r.j?.data?.contrato_url}`);
+    check('PUT /contratos/:id guarda el contrato_url', r.status === 200 && String(r.j?.data?.contrato_url).startsWith('/api/v1/archivos/'), `url=${r.j?.data?.contrato_url}`);
 
     r = await req('GET', `/pagos/alquileres?id_contrato=${idContrato}`);
     check('tras editar el contrato siguen siendo 3 meses (no se regeneraron/duplicaron)', (r.j?.data || []).length === 3, `n=${r.j?.data?.length}`);

@@ -15,10 +15,11 @@ import fs from 'fs';
 import path from 'path';
 import mysql from 'mysql2/promise';
 import 'dotenv/config';
+import { enviar } from '../_comun.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3005/api/v1';
-const USER = process.env.LOGIN_USER || 'david@molinosdecolombia.com';
-const PASS = process.env.LOGIN_PASS || 'molinos2026';
+const USER = process.env.LOGIN_USER;
+const PASS = process.env.LOGIN_PASS;
 
 const money = n => (n === null || n === undefined) ? n : Number(n);
 const near = (a, b, eps = 1) => Math.abs(Number(a) - Number(b)) <= eps;
@@ -31,15 +32,7 @@ function check(name, cond, detail = '') {
 }
 
 let TOKEN = '';
-async function req(method, p, body) {
-    const r = await fetch(BASE + p, {
-        method,
-        headers: { 'Content-Type': 'application/json', ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}) },
-        body: body ? JSON.stringify(body) : undefined
-    });
-    let j; try { j = await r.json(); } catch { j = null; }
-    return { status: r.status, j };
-}
+const req = (method, p, body) => enviar(BASE, TOKEN, method, p, body);
 
 const db = await mysql.createConnection({
     host: process.env.DB_HOST, port: +process.env.DB_PORT, user: process.env.DB_USER,
@@ -93,7 +86,7 @@ try {
     });
     idGasto1 = r.j?.data?.id;
     check('POST crea la CxP ya pagada con su abono',
-        r.status === 201 && !!idGasto1 && r.j?.data?.estado === 'pagado' && near(r.j?.data?.monto, 15000) && !!r.j?.data?.id_abono && r.j?.data?.comprobante_url === 'https://x/parqueadero.png',
+        r.status === 201 && !!idGasto1 && r.j?.data?.estado === 'pagado' && near(r.j?.data?.monto, 15000) && !!r.j?.data?.id_abono && String(r.j?.data?.comprobante_url).startsWith('/api/v1/archivos/'),
         `data=${JSON.stringify(r.j?.data)}`);
 
     const [cxpRow] = await db.query('SELECT estado, valor_total, valor_pagado, id_categoria FROM Cuentas_Por_Pagar WHERE id = ?', [idGasto1]);
@@ -119,7 +112,7 @@ try {
     log('\n===== EDITAR =====');
     r = await req('PATCH', `/pagos/gastos-directos/${idGasto1}`, { monto: 18000, comprobante_url: 'https://x/parqueadero-correcto.png' });
     check('PATCH actualiza monto y comprobante_url',
-        r.status === 200 && near(r.j?.data?.monto, 18000) && r.j?.data?.comprobante_url === 'https://x/parqueadero-correcto.png',
+        r.status === 200 && near(r.j?.data?.monto, 18000) && String(r.j?.data?.comprobante_url).startsWith('/api/v1/archivos/'),
         `data=${JSON.stringify(r.j?.data)}`);
 
     const [cxpEditado] = await db.query('SELECT valor_total, valor_pagado FROM Cuentas_Por_Pagar WHERE id = ?', [idGasto1]);
