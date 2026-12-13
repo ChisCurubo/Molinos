@@ -17,13 +17,19 @@ export class IngresoTesoreriaRepository implements IIngresoTesoreriaRepository {
         return Number(rows[0].id);
     }
 
-    async crear(data: { id_categoria: number; concepto: string; valor: number; fecha: string; id_prestamo_fin?: number | null; comprobante_url?: string }, conn?: PoolConnection): Promise<number> {
+    async crear(data: { id_categoria: number; concepto: string; valor: number; fecha: string; id_prestamo_fin?: number | null; comprobante_url?: string; id_cuenta_bancaria?: number | null }, conn?: PoolConnection): Promise<number> {
         const [result] = await this.conn(conn).execute<ResultSetHeader>(
-            `INSERT INTO Ingresos_Tesoreria (id_categoria, concepto, valor, fecha, id_prestamo_fin, comprobante_url)
-             VALUES (?, ?, ?, ?, ?, ?)`,
-            [data.id_categoria, data.concepto, data.valor, data.fecha, data.id_prestamo_fin ?? null, data.comprobante_url ?? null]
+            `INSERT INTO Ingresos_Tesoreria (id_categoria, concepto, valor, fecha, id_prestamo_fin, comprobante_url, id_cuenta_bancaria)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [data.id_categoria, data.concepto, data.valor, data.fecha, data.id_prestamo_fin ?? null, data.comprobante_url ?? null, data.id_cuenta_bancaria ?? null]
         );
         return result.insertId;
+    }
+
+    /** true si la cuenta bancaria existe y está activa (a dónde entra el dinero). */
+    async cuentaBancariaActiva(id: number): Promise<boolean> {
+        const [rows] = await this.db.execute<RowDataPacket[]>(`SELECT 1 FROM Cuentas_Bancarias WHERE id = ? AND activa = 1`, [id]);
+        return rows.length > 0;
     }
 
     async obtenerPorId(id: number): Promise<any | null> {

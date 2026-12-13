@@ -9,7 +9,8 @@ export interface FiltrosIngresoTesoreria {
 }
 
 export interface IIngresoTesoreriaRepository {
-    crear(data: { id_categoria: number; concepto: string; valor: number; fecha: string; id_prestamo_fin?: number | null; comprobante_url?: string }, conn?: PoolConnection): Promise<number>;
+    crear(data: { id_categoria: number; concepto: string; valor: number; fecha: string; id_prestamo_fin?: number | null; comprobante_url?: string; id_cuenta_bancaria?: number | null }, conn?: PoolConnection): Promise<number>;
+    cuentaBancariaActiva(id: number): Promise<boolean>;
     obtenerPorId(id: number): Promise<any | null>;
     listar(filtros: FiltrosIngresoTesoreria): Promise<any[]>;
     actualizar(id: number, data: Partial<IngresoTesoreriaSQL>): Promise<boolean>;
