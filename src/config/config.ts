@@ -27,6 +27,10 @@ const isProd = (env('ENV') ?? (oracle ? 'production' : 'development')) === 'prod
 if ((oracle || isProd) && (env('JWT_SECRET') ?? '').length < 32) {
     throw new Error('JWT_SECRET es obligatorio en producción/oracle (mínimo 32 caracteres). El servidor no arranca sin él.');
 }
+// Sin valor por defecto en ningún modo: el repo es público, un secreto de respaldo sería conocido por todos.
+if (!env('JWT_SECRET')) {
+    throw new Error('JWT_SECRET es obligatorio (defínelo en .env; ver .env.example). El servidor no arranca sin él.');
+}
 if (oracle && !env('DB_PASSWORD')) {
     throw new Error('DB_PASSWORD es obligatoria en modo oracle (la deja cloud-init en /opt/molinos/db.env). El servidor no arranca sin ella.');
 }
@@ -39,6 +43,9 @@ export const CONFIG = {
     modo,
     motivoModo,
     serverPort: env('SERVER_PORT') || 3005,
+    // Local: solo esta PC (127.0.0.1). Oracle/Docker: 0.0.0.0, el contenedor lo necesita. HOST manda si se define
+    // (p. ej. HOST=0.0.0.0 para probar desde el celular o desde un Docker local por host.docker.internal).
+    host: env('HOST') ?? (oracle ? '0.0.0.0' : '127.0.0.1'),
     dbHost: env('DB_HOST') ?? (oracle ? '10.0.1.30' : 'localhost'),
     dbPort: env('DB_PORT') ?? '3306',
     dbUser: env('DB_USER') ?? (oracle ? 'molinos_app' : 'root'),
@@ -48,7 +55,7 @@ export const CONFIG = {
     // HeatWave usa un certificado propio de Oracle: no se puede verificar contra las CA públicas.
     dbSslRejectUnauthorized: bool('DB_SSL_REJECT_UNAUTHORIZED', !oracle),
     dbConnectionLimit: Number(env('DB_CONNECTION_LIMIT') ?? 10), // MySQL.Free tiene pocos recursos
-    jwtSecret: env('JWT_SECRET') || 'molinos_123',
+    jwtSecret: env('JWT_SECRET') as string, // validado arriba
     trustProxy: Number(env('TRUST_PROXY') ?? (oracle ? 1 : 0)), // nº de proxies delante (Caddy en el front = 1)
     tokenEnBody: process.env.TOKEN_EN_BODY === 'true', // solo transición: el token va en cookie httpOnly
     isProd,
@@ -78,5 +85,5 @@ export function resumenArranque(): string {
         ? `minio(${CONFIG.minioEndpoint}:${CONFIG.minioPort}/${CONFIG.minioBucket})`
         : `disco(${CONFIG.storageDir})`;
     const cors = CONFIG.corsOrigins.length ? CONFIG.corsOrigins.join(',') : '(ninguno fijo)';
-    return `[molinos] modo=${CONFIG.modo} (${CONFIG.motivoModo}) · BD=${CONFIG.dbHost}:${CONFIG.dbPort}/${CONFIG.dbName} ssl=${CONFIG.dbSsl ? 'on' : 'off'} · almacenamiento=${alm} · cors=[${cors}${CONFIG.modo === 'local' ? ' + localhost/LAN' : ''}]`;
+    return `[molinos] modo=${CONFIG.modo} (${CONFIG.motivoModo}) · escucha=${CONFIG.host}:${CONFIG.serverPort} · BD=${CONFIG.dbHost}:${CONFIG.dbPort}/${CONFIG.dbName} ssl=${CONFIG.dbSsl ? 'on' : 'off'} · almacenamiento=${alm} · cors=[${cors}${CONFIG.modo === 'local' ? ' + localhost/LAN' : ''}]`;
 }
