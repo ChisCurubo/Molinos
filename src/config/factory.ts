@@ -8,6 +8,7 @@ import { PagosFactory } from './factories/pagos.factory';
 import { MaterialFactory } from './factories/material.factory';
 import { InventarioProductosFactory } from './factories/inventario_productos.factory';
 import { ArchivosFactory } from './factories/archivos.factory';
+import { InformesFactory } from './factories/informes.factory';
 import { CacheService } from '../services/cache/cache.service';
 
 class AppFactory {
@@ -24,6 +25,7 @@ class AppFactory {
     public material: MaterialFactory;
     public inventarioProductos: InventarioProductosFactory;
     public archivos: ArchivosFactory;
+    public informes: InformesFactory;
 
     private constructor() {
         this.db = Database.getInstance();
@@ -34,6 +36,7 @@ class AppFactory {
         this.material = new MaterialFactory(this.db);
         this.inventarioProductos = new InventarioProductosFactory(this.db);
         this.archivos = new ArchivosFactory();
+        this.informes = new InformesFactory(this.db, this.material);
     }
 
     public static getInstance(): AppFactory {
