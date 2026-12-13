@@ -1,7 +1,7 @@
 import { Pool, RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 import { MaterialPlantaEntradaSQL, CreateMaterialEntradaDTO, UpdateDesdeAnalisisDTO, UpdatePrecioDTO, PrecioManualCalculadoDTO, GastosOperativosCalculadoDTO, UpdateCostosDTO, UpdateCompletoDTO, EntradaMaterial, EstadoEntrada, EstadoPagoFlete } from '../../models/material/sql/material_planta_entrada.sql';
 import { TipoMaterialSQL } from '../../models/material/sql/tipo_material.sql';
-import { ITipoMaterialRepository } from '../../ports/material/repository_port/material.repository.interface';
+import { ITipoMaterialRepository, FiltrosListarEntradas } from '../../ports/material/repository_port/material.repository.interface';
 import { PrecioMaterialSQL } from '../../models/material/sql/precio_material.sql';
 import { IPrecioMaterialRepository } from '../../ports/material/repository_port/material.repository.interface';
 import { TarifaCalculoSQL } from '../../models/material/sql/tarifa_calculo.sql';
@@ -9,7 +9,8 @@ import { ITarifaCalculoRepository } from '../../ports/material/repository_port/m
 import { ProveedorSQL } from '../../models/pagos/sql/proveedor.sql';
 import { IProveedorRepository, IMaterialEntradaRepository } from '../../ports/material/repository_port/material.repository.interface';
 import { HttpError } from '../../helpers/http_error';
-
+
+
 import { ident } from '../../helpers/sql.helper';
 // --- Original: material_planta_entrada ---
 export class MaterialEntradaRepository implements IMaterialEntradaRepository {
@@ -75,9 +76,31 @@ export class MaterialEntradaRepository implements IMaterialEntradaRepository {
     return rows.length > 0 ? rows[0] : null;
   }
 
-  // 3.3 Listar entradas
-  async listar(fechaDesde: string, fechaHasta: string, estado: string = '', limit: number = 100, offset: number = 0, conn?: PoolConnection): Promise<any[]> {
+  // 3.3 Listar entradas (paginado). Una consulta de filas + una de total con los MISMOS joins y filtros.
+  async listar(f: FiltrosListarEntradas, conn?: PoolConnection): Promise<{ filas: any[]; total: number }> {
     const connection = this.getConn(conn);
+    const desde = `
+      FROM material_planta_entrada mpe
+      JOIN mina mi ON mi.id = mpe.id_mina
+      LEFT JOIN zona z ON z.id = mi.id_zona
+      LEFT JOIN minero mn ON mn.id = mi.id_minero
+      LEFT JOIN volqueta_vehiculo vv ON vv.id = mpe.id_vehiculo
+      LEFT JOIN dueno_volqueta dv ON dv.id = vv.id_dueno_volqueta
+      JOIN tipos_material tm ON tm.id = mpe.id_tipo_material`;
+    const where: string[] = ['mpe.fecha_llegada BETWEEN ? AND ?'];
+    const params: any[] = [f.fechaDesde, f.fechaHasta];
+    if (f.estado) { where.push('mpe.estado = ?'); params.push(f.estado); }
+    if (f.q) {
+      const like = `%${f.q}%`;
+      where.push(`(CAST(mpe.numero_volqueta AS CHAR) LIKE ? OR mi.nombre LIKE ? OR mn.nombre LIKE ? OR mn.alias LIKE ? OR vv.placa LIKE ? OR dv.nombre LIKE ?)`);
+      params.push(like, like, like, like, like, like);
+    }
+    const filtro = `WHERE ${where.join(' AND ')}`;
+
+    const [cuenta] = await connection.execute<RowDataPacket[]>(`SELECT COUNT(*) AS total ${desde} ${filtro}`, params);
+    const total = Number(cuenta[0]?.total ?? 0);
+
+    const orden = f.orden ? `${f.orden}, mpe.id DESC` : 'mpe.fecha_llegada DESC, mpe.id DESC';
     const query = `
       SELECT
           mpe.id, mpe.numero_volqueta, mpe.fecha_llegada, mi.nombre AS mina, mn.nombre AS minero,
@@ -101,20 +124,13 @@ export class MaterialEntradaRepository implements IMaterialEntradaRepository {
           ), 0), 0) AS flete_neto,
           -- Zona de la mina de la entrada.
           z.nombre AS zona
-      FROM material_planta_entrada mpe
-      JOIN mina mi ON mi.id = mpe.id_mina
-      LEFT JOIN zona z ON z.id = mi.id_zona
-      LEFT JOIN minero mn ON mn.id = mi.id_minero
-      LEFT JOIN volqueta_vehiculo vv ON vv.id = mpe.id_vehiculo
-      LEFT JOIN dueno_volqueta dv ON dv.id = vv.id_dueno_volqueta
-      JOIN tipos_material tm ON tm.id = mpe.id_tipo_material
-      WHERE mpe.fecha_llegada BETWEEN ? AND ?
-        AND (mpe.estado = ? OR ? = '')
-      ORDER BY mpe.fecha_llegada DESC, mpe.id DESC
+      ${desde}
+      ${filtro}
+      ORDER BY ${orden}
       LIMIT ? OFFSET ?
     `;
-    const [rows] = await connection.execute<any[]>(query, [fechaDesde, fechaHasta, estado, estado, limit.toString(), offset.toString()]);
-    return rows;
+    const [rows] = await connection.execute<any[]>(query, [...params, f.limit.toString(), f.offset.toString()]);
+    return { filas: rows, total };
   }
 
   // 3.4 Entradas pendientes de análisis
@@ -849,7 +865,7 @@ export class TarifaCalculoRepository implements ITarifaCalculoRepository {
     }
 
     async getById(id: number): Promise<TarifaCalculoSQL | null> {
-        const [rows] = await this.db.query<RowDataPacket[]>('SELECT * FROM Tarifa_Calculo WHERE id = ?', [id]);
+        const [rows] = await this.db.query<RowDataPacket[]>('SELECT * FROM Tarifas_Calculo WHERE id = ?', [id]);
         if (rows.length === 0) return null;
         return rows[0] as TarifaCalculoSQL;
     }
@@ -874,12 +890,12 @@ export class TarifaCalculoRepository implements ITarifaCalculoRepository {
     }
 
     async delete(id: number): Promise<boolean> {
-        const [result] = await this.db.query<ResultSetHeader>('DELETE FROM Tarifa_Calculo WHERE id = ?', [id]);
+        const [result] = await this.db.query<ResultSetHeader>('DELETE FROM Tarifas_Calculo WHERE id = ?', [id]);
         return result.affectedRows > 0;
     }
 
     async list(): Promise<TarifaCalculoSQL[]> {
-        const [rows] = await this.db.query<RowDataPacket[]>('SELECT * FROM Tarifa_Calculo');
+        const [rows] = await this.db.query<RowDataPacket[]>('SELECT * FROM Tarifas_Calculo ORDER BY codigo');
         return rows as TarifaCalculoSQL[];
     }
 
