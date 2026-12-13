@@ -1,5 +1,5 @@
 import { Pool } from 'mysql2/promise';
-import { CONFIG } from './src/config/config';
+import { CONFIG } from '../src/config/config';
 import mysql from 'mysql2/promise';
 
 async function test() {
