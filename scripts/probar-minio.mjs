@@ -20,11 +20,11 @@ try {
     check('estado(): MinIO responde y crea el bucket', est.ok === true, JSON.stringify(est));
     const key = 'comprobantes/2026/12/00000000-0000-0000-0000-000000000000.pdf';
     const datos = Buffer.from('%PDF-1.4 prueba de almacenamiento ' + 'x'.repeat(2000));
-    await st.put(key, datos, 'application/pdf'); check('put(): sube un archivo');
+    await st.put(key, datos, 'application/pdf'); check('put(): sube un archivo', true); // si lanzara, cae al catch
     const got = await st.get(key);
     check('get(): lo encuentra con su tipo y tamaño', !!got && got.contentType === 'application/pdf' && got.size === datos.length, got ? `tipo=${got.contentType} tamaño=${got.size}` : 'null');
     if (got) { const partes = []; for await (const c of got.stream) partes.push(c); check('get(): el contenido es idéntico', Buffer.concat(partes).equals(datos)); }
-    await st.remove(key); check('remove(): lo borra');
+    await st.remove(key); check('remove(): lo borra', true); // el efecto real se comprueba en la línea siguiente
     check('get(): después de borrar devuelve null', (await st.get(key)) === null);
 } catch (err) { console.error('💥', err?.message ?? err); fallos++; }
 finally { try { await cliente.removeBucket(bucket); } catch { /* el bucket de prueba puede no existir */ } }
