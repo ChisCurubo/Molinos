@@ -7,7 +7,8 @@
     "dev": "nodemon --watch src --ext ts --exec \"ts-node --transpile-only\" src/app.ts",
     "build": "npx tsc",
     "start": "node build/app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "smoke": "node scripts/smoke-arranque.mjs",
+    "test": "npm run build && npm run smoke"
   },
   "repository": {
     "type": "git",
@@ -58,14 +59,6 @@
   },
   "overrides": {
     "cross-spawn": "^7.1.1",
-    "unzipper": "^0.12.5",
-    "decode-uri-component": "^0.5.1",
-    "uuid": "^11.1.1",
-    "stream-json": "^3.9.0",
-    "glob": "^15.0.3",
-    "minimatch": "^11.0.13",
-    "archiver": "^8.0.0",
-    "archiver-utils": "^5.0.2",
-    "zip-stream": "^7.0.5"
+    "decode-uri-component": "^0.5.1"
   }
 }

@@ -51,28 +51,6 @@ export class VExcedenteEmpresaRepository implements IVExcedenteEmpresaRepository
   }
 }
 
-export class VMovimientosCajaRepository {
-  constructor(private db: Pool) {}
-  async findAll(): Promise<any[]> {
-    const [rows] = await this.db.execute<any[]>('SELECT * FROM v_movimientos_caja ORDER BY fecha_llegada DESC, id_entrada DESC');
-    return rows;
-  }
-
-  async findByVehiculo(id_vehiculo: number): Promise<any[]> {
-    const [rows] = await this.db.execute<any[]>(
-      'SELECT * FROM v_movimientos_caja WHERE id_vehiculo = ?', [id_vehiculo]
-    );
-    return rows;
-  }
-
-  async findByEntrada(id_entrada: number): Promise<any | null> {
-    const [rows] = await this.db.execute<any[]>(
-      'SELECT * FROM v_movimientos_caja WHERE id_entrada = ?', [id_entrada]
-    );
-    return rows.length > 0 ? rows[0] : null;
-  }
-}
-
 export class VResumenLiquidacionMaterialRepository {
   constructor(private db: Pool) {}
   async findAll(): Promise<any[]> {
