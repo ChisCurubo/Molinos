@@ -10,6 +10,9 @@ export class CacheService {
     private duenosVolqueta: Map<number, any> = new Map();
 
     private isLoaded = false;
+    private repos?: { mina: IMinaRepository; minero: IMineroRepository; zona: IZonaRepository; dueno: IDuenoVolquetaRepository };
+    private reintento?: NodeJS.Timeout;
+    private static readonly REINTENTO_MS = 30_000;
 
     private constructor() {}
 
@@ -26,26 +29,48 @@ export class CacheService {
         zonaRepo: IZonaRepository,
         duenoRepo: IDuenoVolquetaRepository
     ): Promise<void> {
-        console.log('[Cache] Iniciando carga de catálogos en memoria...');
+        this.repos = { mina: minaRepo, minero: mineroRepo, zona: zonaRepo, dueno: duenoRepo };
+        // Arranque tolerante: si la BD no responde o los catálogos están vacíos, la API igual levanta y la caché
+        // se vuelve a intentar sola cada 30 s hasta tener datos (ver recargar()). Antes un fallo aquí mataba el proceso.
+        await this.recargar();
+    }
+
+    /** Carga (o recarga) los catálogos desde la BD. Nunca lanza: ante un error deja la caché como estaba y reintenta. */
+    public async recargar(): Promise<boolean> {
+        if (!this.repos) return false;
+        console.log('[Cache] Cargando catálogos en memoria...');
         try {
-            const minasRows = await minaRepo.list();
-            minasRows.forEach((row: any) => this.minas.set(row.id, row));
-
-            const minerosRows = await mineroRepo.list();
-            minerosRows.forEach((row: any) => this.mineros.set(row.id, row));
-
-            const zonasRows = await zonaRepo.list();
-            zonasRows.forEach((row: any) => this.zonas.set(row.id, row));
-
-            const duenosRows = await duenoRepo.list();
-            duenosRows.forEach((row: any) => this.duenosVolqueta.set(row.id, row));
-
+            const [minas, mineros, zonas, duenos] = await Promise.all([
+                this.repos.mina.list(), this.repos.minero.list(), this.repos.zona.list(), this.repos.dueno.list()
+            ]);
+            // Se arma todo antes de reemplazar: una carga a medias nunca deja la caché mezclada.
+            this.minas = new Map(minas.map((r: any) => [r.id, r]));
+            this.mineros = new Map(mineros.map((r: any) => [r.id, r]));
+            this.zonas = new Map(zonas.map((r: any) => [r.id, r]));
+            this.duenosVolqueta = new Map(duenos.map((r: any) => [r.id, r]));
             this.isLoaded = true;
-            console.log(`[Cache] Catálogos cargados exitosamente. Minas: ${this.minas.size}, Mineros: ${this.mineros.size}, Zonas: ${this.zonas.size}, Dueños: ${this.duenosVolqueta.size}`);
-        } catch (error) {
-            console.error('[Cache] Error al cargar los catálogos en memoria:', error);
-            throw error;
+            console.log(`[Cache] Catálogos cargados. Minas: ${this.minas.size}, Mineros: ${this.mineros.size}, Zonas: ${this.zonas.size}, Dueños: ${this.duenosVolqueta.size}`);
+        } catch (error: any) {
+            this.isLoaded = false;
+            console.error('[Cache] No se pudieron cargar los catálogos (se reintenta solo):', error?.message ?? error);
         }
+        this.programarReintento();
+        return this.isLoaded;
+    }
+
+    /** Mientras no esté cargada o esté vacía (p. ej. tablas aún sin sembrar) vuelve a intentarlo; luego se detiene. */
+    private programarReintento(): void {
+        if (this.reintento) clearTimeout(this.reintento);
+        this.reintento = undefined;
+        const vacia = this.minas.size + this.mineros.size + this.zonas.size + this.duenosVolqueta.size === 0;
+        if (this.isLoaded && !vacia) return;
+        this.reintento = setTimeout(() => { void this.recargar(); }, CacheService.REINTENTO_MS);
+        this.reintento.unref(); // no mantiene vivo el proceso
+    }
+
+    /** Estado para /health: sin datos sensibles, solo si hay catálogos y cuántos. */
+    public estado() {
+        return { cargada: this.isLoaded, minas: this.minas.size, mineros: this.mineros.size, zonas: this.zonas.size, duenos: this.duenosVolqueta.size };
     }
 
     // --- GETTERS ---
