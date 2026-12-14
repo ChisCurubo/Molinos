@@ -4,9 +4,10 @@ import { IPagoFleteService } from '../../ports/pagos/service_port/pago_flete.ser
 import { CombustibleService } from './combustible.service';
 import { aplicarImpuesto4x1000 } from '../../repositories/pagos/impuesto.repository';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
+import { consumirCreditoEnCascada, revertirConsumoCredito } from '../../repositories/pagos/saldo_favor.repository';
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 // Año/mes de una fecha que puede venir como Date o 'YYYY-MM-DD'.
 function anioMes(fecha: any): { anio: number; mes: number } {
@@ -168,6 +169,7 @@ export class PagoFleteService implements IPagoFleteService {
 
     // ── Abonar en cascada (monto libre, comprobante obligatorio) ────────────
     async registrarAbonoDuenoTx(idDueno: number, data: any): Promise<any> {
+        if (data.metodo_pago === 'saldo_a_favor') return this.abonarConCreditoDuenoTx(idDueno, data);
         const valor = r2(Number(data.valor));
         if (!(valor > 0)) throw err('El valor del abono debe ser mayor a 0');
         const comprobante = (data.comprobante_url ?? '').toString().trim();
@@ -222,6 +224,29 @@ export class PagoFleteService implements IPagoFleteService {
             });
 
             return { aplicado_a: aplicado, total_aplicado: r2(valor - saldoAFavor), saldo_a_favor_generado: saldoAFavor };
+        });
+    }
+
+    // ── Pagar con el SALDO A FAVOR del dueño (sobrepagos y anticipos), sin comprobante ──
+    // `valor` (opcional) es el tope; sin él se aplica todo el crédito que alcance. Misma cascada por mes.
+    private async abonarConCreditoDuenoTx(idDueno: number, data: any): Promise<any> {
+        if (data.valor !== undefined && !(r2(Number(data.valor)) > 0)) throw err('El valor a descontar debe ser mayor a 0');
+        const fecha = data.fecha_abono || new Date().toISOString().slice(0, 10);
+        return this.tx(async conn => {
+            await this.materializar(idDueno, conn);
+            const cuentas = await this.repo.cuentasAbiertasDelDueno(idDueno, conn);
+            const r = await consumirCreditoEnCascada(conn, {
+                tercero: 'dueno', idTercero: idDueno, fecha, observaciones: data.observaciones,
+                tope: data.valor !== undefined ? r2(Number(data.valor)) : undefined,
+                cuentas: cuentas.map(c => ({ id: c.id, saldo: r2(Number(c.valor_total) - Number(c.valor_pagado)) })),
+                insertarAbono: a => this.repo.insertarAbono(a, conn)
+            });
+            if (r.total <= 0) throw err('El dueño no tiene saldo a favor disponible o no tiene flete pendiente', 409);
+            for (const x of r.porCuenta) {
+                await this.repo.recalcularCuenta(x.id_cuenta, conn);
+                await this.aplicarEfectoFlete(x.id_cuenta, conn);
+            }
+            return { aplicado_saldo_a_favor: r.total, aplicado_a: r.porCuenta };
         });
     }
 
@@ -284,9 +309,7 @@ export class PagoFleteService implements IPagoFleteService {
             }
             const idCxp = Number(abono.id_cuenta_pagar);
 
-            if (abono.metodo_pago === 'saldo_a_favor' && abono.id_saldo_favor) {
-                await this.repo.aplicarACredito(Number(abono.id_saldo_favor), -r2(Number(abono.valor)), conn);
-            }
+            await revertirConsumoCredito(conn, abono);
             const safGen = await this.repo.saldoAFavorPorAbono(idAbono, conn);
             if (safGen) {
                 if (Number(safGen.monto_aplicado) > 0) {
@@ -305,7 +328,7 @@ export class PagoFleteService implements IPagoFleteService {
     // Todos los abonos de flete (todas las cuentas), paginado de a 50 por defecto.
     async listarAbonosPaginado(filtros: { id_dueno_volqueta?: number; desde?: string; hasta?: string; metodo_pago?: string; page?: number; limit?: number }): Promise<any> {
         const page = Math.max(1, Number(filtros.page) || 1);
-        const limit = Math.min(50, Math.max(1, Number(filtros.limit) || 50));
+        const limit = Math.min(100, Math.max(1, Number(filtros.limit) || 50));
         const { rows, total } = await this.repo.listarAbonosPaginado({ ...filtros, page, limit });
         return { abonos: rows, pagination: { page, limit, total, total_pages: Math.ceil(total / limit) || 1 } };
     }

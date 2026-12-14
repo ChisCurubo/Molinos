@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
@@ -9,7 +10,7 @@ const pc = factory.pagos.getPagoCombustibleController();
 // Montado por combustible.routes.ts en '/pagos' → rutas finales bajo /pagos/combustible/pagos/...
 
 // Abonos (rutas específicas primero)
-router.get('/abonos', pc.listarAbonos);
+router.get('/abonos', paginable({ sql: true }), pc.listarAbonos);
 router.patch('/abonos/:idAbono', upComprobante, validarDinero, pc.actualizarAbono);
 router.delete('/abonos/:idAbono', pc.eliminarAbono);
 

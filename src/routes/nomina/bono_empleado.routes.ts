@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
@@ -56,7 +57,7 @@ router.post('/bonos', controller.registrar);
  *       200:
  *         description: Lista de bonos
  */
-router.get('/bonos', controller.listar);
+router.get('/bonos', paginable(), controller.listar);
 
 /**
  * @swagger

@@ -1,4 +1,4 @@
-import express, { Application } from 'express';
+import express, { Application, RequestHandler } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
@@ -37,7 +37,10 @@ Database.getInstance();
 
 // Documentación Swagger: solo fuera de producción (lista todos los endpoints sin pedir sesión).
 // Va ANTES de helmet porque Swagger UI usa scripts en línea que el CSP de helmet bloquearía.
-if (!CONFIG.isProd) app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// Aunque HOST abra la API a la red, la documentación solo se sirve a esta misma PC.
+const soloLoopback: RequestHandler = (req, res, next) =>
+    ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '') ? next() : void res.status(404).end();
+if (!CONFIG.isProd) app.use('/api-docs', soloLoopback, swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Cabeceras de seguridad (HSTS, nosniff, X-Frame-Options, CSP, etc.) para el resto de la API
 app.use(helmet());
@@ -51,12 +54,12 @@ app.use(rutaNoEncontrada);
 // Manejador de errores: SIEMPRE al final, después de las rutas (si no, Express lo ignora).
 app.use(errorHandler);
 
-const PORT = CONFIG.serverPort;
+const PORT = Number(CONFIG.serverPort);
 
 // Inicializamos los servicios globales (como el caché) a través del factory principal
 factory.init().then(() => {
-    app.listen(PORT, () => {
-        console.log(`[Server] Servidor corriendo en http://localhost:${PORT}`);
+    app.listen(PORT, CONFIG.host, () => {
+        console.log(`[Server] Servidor corriendo en http://${CONFIG.host}:${PORT}`);
         console.log(resumenArranque());
     });
 }).catch(err => {

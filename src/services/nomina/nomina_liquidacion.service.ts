@@ -9,9 +9,9 @@ import { IJornadaNocturnaLegalRepository } from '../../ports/nomina/repository_p
 import { NominaLiquidacionSQL } from '../../models/nomina/sql/nomina_liquidacion.sql';
 import { JornadaNocturnaLegalSQL } from '../../models/nomina/sql/jornada_nocturna_legal.sql';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 function rangoQuincena(anio: number, mes: number, quincena: 1 | 2): { desde: string; hasta: string } {
     const pad = (n: number) => String(n).padStart(2, '0');

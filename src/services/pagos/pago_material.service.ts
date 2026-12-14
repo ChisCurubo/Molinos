@@ -2,9 +2,10 @@ import { Pool } from 'mysql2/promise';
 import { IPagoMaterialRepository } from '../../ports/pagos/repository_port/pago_material.repository.interface';
 import { IPagoMaterialService } from '../../ports/pagos/service_port/pago_material.service.interface';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
+import { registrarConsumoAnticipo, revertirConsumoCredito } from '../../repositories/pagos/saldo_favor.repository';
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Pago AGRUPADO de material: se agrupan varias volquetas de UN minero en una sola
@@ -294,12 +295,13 @@ export class PagoMaterialService implements IPagoMaterialService {
             if (restante <= 0) break;
             const take = r2(Math.min(restante, Number(c.saldo_disponible)));
             if (take <= 0) continue;
-            await this.repo.insertarAbono({
+            const idAbono = await this.repo.insertarAbono({
                 id_cuenta_pagar: idCxp, fecha_abono: fecha, valor: take,
                 metodo_pago: 'saldo_a_favor', id_saldo_favor: c.id,
                 comprobante_url: null, observaciones: obs ?? 'Descuento de saldo a favor'
             }, conn);
             await this.repo.aplicarACredito(c.id, take, conn);
+            await registrarConsumoAnticipo(conn, Number(c.id), idAbono, take, fecha); // si el crédito es un anticipo: monto_usado + historial
             restante = r2(restante - take);
             total = r2(total + take);
         }
@@ -373,9 +375,7 @@ export class PagoMaterialService implements IPagoMaterialService {
             const idCxp = Number(abono.id_cuenta_pagar);
 
             // Si el abono consumió crédito (saldo_a_favor), se lo devolvemos al minero.
-            if (abono.metodo_pago === 'saldo_a_favor' && abono.id_saldo_favor) {
-                await this.repo.aplicarACredito(Number(abono.id_saldo_favor), -r2(Number(abono.valor)), conn);
-            }
+            await revertirConsumoCredito(conn, abono); // devuelve el crédito y, si era anticipo, su monto_usado + historial
             // Si el abono GENERÓ un saldo a favor (sobrepago), lo revertimos: solo si no se ha usado.
             const safGen = await this.repo.saldoAFavorPorAbono(idAbono, conn);
             if (safGen) {
@@ -443,7 +443,7 @@ export class PagoMaterialService implements IPagoMaterialService {
     // Todos los abonos de material (todas las cuentas), paginado de a 50 por defecto.
     async listarAbonosPaginado(filtros: { id_minero?: number; desde?: string; hasta?: string; metodo_pago?: string; page?: number; limit?: number }): Promise<any> {
         const page = Math.max(1, Number(filtros.page) || 1);
-        const limit = Math.min(50, Math.max(1, Number(filtros.limit) || 50));
+        const limit = Math.min(100, Math.max(1, Number(filtros.limit) || 50));
         const { rows, total } = await this.repo.listarAbonosPaginado({ ...filtros, page, limit });
         return { abonos: rows, pagination: { page, limit, total, total_pages: Math.ceil(total / limit) || 1 } };
     }

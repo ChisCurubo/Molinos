@@ -17,6 +17,7 @@ export interface IAnalisisRepository {
     actualizarValor(identificador: string | number, valor_analisis: number, conn?: PoolConnection): Promise<boolean>;
     obtenerCabezaPorEntrada(id_entrada: number, conn?: PoolConnection): Promise<Analisis | null>;
     obtenerTodosPorEntrada(id_entrada: number, conn?: PoolConnection): Promise<Analisis[]>;
+    listarTodos(f: { id_tipo_analisis?: number; id_minero?: number; id_mina?: number; estado_pago?: string; desde?: string; hasta?: string }): Promise<any[]>;
     actualizarEstadoPago(id: number, estado: EstadoPagoAnalisis, conn?: PoolConnection): Promise<void>;
     obtenerPorId(id: number, conn?: PoolConnection): Promise<Analisis | null>;
     obtenerPorIdentificador(identificador: string | number, conn?: PoolConnection): Promise<Analisis | null>;

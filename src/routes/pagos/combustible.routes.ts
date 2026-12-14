@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 import pagoCombustibleRoutes from './pago_combustible.routes';
@@ -15,7 +16,7 @@ router.get('/dueno/:id/neto-flete', c.netoFletePorDueno);
 router.get('/resumen-mensual', c.resumenMensual);
 router.get('/kpis', c.kpis);
 
-router.get('/', c.listar);
+router.get('/', paginable(), c.listar);
 router.post('/', upComprobante, c.registrar);
 router.get('/:id', c.obtener);
 router.put('/:id', upComprobante, c.editar);

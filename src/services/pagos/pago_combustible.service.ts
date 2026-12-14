@@ -3,9 +3,9 @@ import { IPagoCombustibleRepository } from '../../ports/pagos/repository_port/pa
 import { IPagoCombustibleService } from '../../ports/pagos/service_port/pago_combustible.service.interface';
 import { aplicarImpuesto4x1000 } from '../../repositories/pagos/impuesto.repository';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 function anioMes(fecha: any): { anio: number; mes: number } {
     const s = typeof fecha === 'string' ? fecha : new Date(fecha).toISOString();
@@ -264,7 +264,7 @@ export class PagoCombustibleService implements IPagoCombustibleService {
     // Todos los abonos de combustible (todas las cuentas), paginado de a 50 por defecto.
     async listarAbonosPaginado(filtros: { id_gasolinera?: number; desde?: string; hasta?: string; metodo_pago?: string; page?: number; limit?: number }): Promise<any> {
         const page = Math.max(1, Number(filtros.page) || 1);
-        const limit = Math.min(50, Math.max(1, Number(filtros.limit) || 50));
+        const limit = Math.min(100, Math.max(1, Number(filtros.limit) || 50));
         const { rows, total } = await this.repo.listarAbonosPaginado({ ...filtros, page, limit });
         return { abonos: rows, pagination: { page, limit, total, total_pages: Math.ceil(total / limit) || 1 } };
     }

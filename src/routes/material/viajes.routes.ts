@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
@@ -93,7 +94,7 @@ router.get('/:id/trazabilidad', viajesController.trazabilidadViaje);
  *     responses:
  *       200: { description: Lista de viajes }
  */
-router.get('/', viajesController.listar);
+router.get('/', paginable(), viajesController.listar);
 
 /**
  * @swagger

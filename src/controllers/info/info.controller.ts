@@ -4,7 +4,7 @@ import { IInfoService } from '../../ports/info/service_port/info.service.interfa
 const ok = (res: Response, data: any) => res.status(200).json({ success: true, data });
 const err = (res: Response, e: any, status = 500) => fail(res, e, status);
 
-import { CONFIG } from '../../config/config';
+import { CONFIG } from '../../config/config';
 import { fail } from '../../errors/responder';
 
 // Mapa estático de la API
@@ -33,7 +33,7 @@ export const API_MAP = {
             endpoints: [
                 // Entradas MPE
                 { grupo: 'Entradas MPE', metodo: 'POST',  ruta: '/entrada',                        descripcion: 'FASE 1: Registrar llegada de volqueta', body: { numero_volqueta: 100, id_mina: 1, id_vehiculo: 1, id_tipo_material: 1, fecha_llegada: '2026-07-01', peso_llegada_planta: 12000.5 } },
-                { grupo: 'Entradas MPE', metodo: 'GET',   ruta: '/entradas',                        descripcion: 'Listar entradas', params: { desde: '2026-01-01', hasta: '2026-12-31', estado: '', id_mina: '', id_minero: '', limit: 50, offset: 0 } },
+                { grupo: 'Entradas MPE', metodo: 'GET',   ruta: '/entradas',                        descripcion: 'Listar entradas PAGINADO (20 por página). Responde { data: [...], meta: { pagina, por_pagina, total, paginas } }. orden=campo|-campo (fecha_llegada, numero_volqueta, mina, minero, peso_llegada_planta, tenor, precio_total, estado). limit/offset = modo legado', params: { fechaDesde: '2026-01-01', fechaHasta: '2026-12-31', estado: '', q: '', pagina: 1, por_pagina: 20, orden: '-fecha_llegada' } },
                 { grupo: 'Entradas MPE', metodo: 'GET',   ruta: '/entradas/:id',                    descripcion: 'Detalle completo de una entrada' },
                 { grupo: 'Entradas MPE', metodo: 'GET',   ruta: '/entradas/minero/:id_minero',      descripcion: 'Entradas de un minero' },
                 { grupo: 'Entradas MPE', metodo: 'GET',   ruta: '/entradas/mina/:id_mina',          descripcion: 'Entradas de una mina' },
@@ -116,8 +116,24 @@ export const API_MAP = {
                 { grupo: 'Viajes', metodo: 'POST',   ruta: '/viajes/:id/lineas',               descripcion: 'Asignar un lote al viaje. Solo se envía id_material_concentrado; el backend deriva humedad/seco/peso/tenores/gramos del lote y su análisis. total_concentrado_humedo opcional (si se omite despacha todo lo disponible); valor_total y concepto opcionales. El trigger descuenta stock y fija costo_maquila', body: { id_material_concentrado: 1, total_concentrado_humedo: 5, valor_total: 0 } },
                 { grupo: 'Viajes', metodo: 'DELETE', ruta: '/viajes/:idViaje/lineas/:idLinea',  descripcion: 'Eliminar una línea del viaje (el trigger devuelve stock al lote)' },
                 { grupo: 'Viajes', metodo: 'DELETE', ruta: '/viajes/:id',                       descripcion: 'Eliminar un viaje completo (borra sus líneas devolviendo stock y luego la cabecera)' },
+                // Reportes de viaje (INF + COSTEO + DETALLADOS) y lado SGS
+                { grupo: 'Reportes de Viaje', metodo: 'GET', ruta: '/reportes/viaje/:id', descripcion: 'Reporte de un viaje: INF + COSTEO + DETALLADO de cada lote. Query: maquila=proporcional|guardada', params: { maquila: 'proporcional' } },
+                { grupo: 'Reportes de Viaje', metodo: 'GET', ruta: '/reportes/viajes', descripcion: 'Consolidado de varios viajes o de un mes. Query: ids=1,2,3 | desde & hasta, id_minero (recorta a su parte), maquila, detallado=1', params: { ids: '1,2', desde: '2026-08-01', hasta: '2026-08-31' } },
+                { grupo: 'Reportes de Viaje', metodo: 'GET', ruta: '/reportes/lote/:id', descripcion: 'DETALLADO de un lote: volquetas, reparto entre viajes, saldo y merma' },
+                { grupo: 'Reportes de Viaje', metodo: 'GET', ruta: '/reportes/minero/:id', descripcion: 'DETALLADO de un minero: sus volquetas del rango y el lote en que se procesaron. Query: desde, hasta', params: { desde: '2026-08-01', hasta: '2026-08-31' } },
+                { grupo: 'Reportes de Viaje', metodo: 'GET', ruta: '/reportes/viajes/excel', descripcion: 'DESCARGA el .xlsx del reporte (INF + COSTEO + CONSOLIDADO + DET por lote, fórmulas vivas en el DETALLADO). Responde el ARCHIVO, no JSON: en el front usar fetch con credenciales + blob(). Query: ids=1,2,3 | desde & hasta, id_minero, maquila', params: { ids: '1,2', maquila: 'proporcional' } },
+                { grupo: 'Tarifas de Cálculo', metodo: 'GET',   ruta: '/tarifa-calculo',     descripcion: 'Listar las tarifas globales de cálculo (p. ej. flete_ton_seca)' },
+                { grupo: 'Tarifas de Cálculo', metodo: 'GET',   ruta: '/tarifa-calculo/:id', descripcion: 'Ver una tarifa' },
+                { grupo: 'Tarifas de Cálculo', metodo: 'POST',  ruta: '/tarifa-calculo',     descripcion: 'Crear una tarifa: codigo único (minúsculas/números/guion bajo, 3-50), valor >= 0', body: { codigo: 'nueva_tarifa', valor: 15000, descripcion: 'Ejemplo' } },
+                { grupo: 'Tarifas de Cálculo', metodo: 'PATCH', ruta: '/tarifa-calculo/:id', descripcion: 'Editar valor / descripcion / vigente_desde. El codigo no cambia y no hay DELETE (el sistema referencia las tarifas por código)', body: { valor: 16000 } },
+                { grupo: 'Plantillas Excel', metodo: 'GET', ruta: '/plantillas/costeo-anual', descripcion: 'DESCARGA el .xlsx "RESUMEN DE MATERIALES PARA COSTEO {año}" (identidad por minero, 12 meses, resumen, inventario). Responde el ARCHIVO, no JSON: en el front usar fetch con credenciales + blob(). Query: anio, viajes=despachados|todos', params: { anio: '2026', viajes: 'despachados' } },
+                { grupo: 'Peso Final (SGS)', metodo: 'GET',    ruta: '/peso-final',     descripcion: 'Listar peso/tenores finales (opcional ?id_viaje=)' },
+                { grupo: 'Peso Final (SGS)', metodo: 'POST',   ruta: '/peso-final',     descripcion: 'Registrar el peso final de un viaje (409 si ya tiene uno)', body: { id_viaje: 1, fecha: '2026-08-20', peso_neto: 22.5, peso_seco: 21.9, tenor_inicial_sgs_au: 35.2, tenor_inicial_sgs_ag: 40.1 } },
+                { grupo: 'Peso Final (SGS)', metodo: 'GET',    ruta: '/peso-final/:id', descripcion: 'Detalle' },
+                { grupo: 'Peso Final (SGS)', metodo: 'PUT',    ruta: '/peso-final/:id', descripcion: 'Editar los campos enviados', body: { peso_seco: 21.8 } },
+                { grupo: 'Peso Final (SGS)', metodo: 'DELETE', ruta: '/peso-final/:id', descripcion: 'Eliminar' },
                 // Precios
-                { grupo: 'Precios', metodo: 'GET',  ruta: '/precios',        descripcion: 'Listar precios con filtros (id_minero | id_zona | alcance=general | activo). Cada fila trae alcance', params: { id_minero: '', id_zona: '', alcance: 'general', activo: 'true' } },
+                { grupo: 'Precios', metodo: 'GET',  ruta: '/precios',       descripcion: 'Listar precios con filtros (id_minero | id_zona | alcance=general | activo). Cada fila trae alcance', params: { id_minero: '', id_zona: '', alcance: 'general', activo: 'true' } },
                 { grupo: 'Precios', metodo: 'GET',  ruta: '/precio/calcular', descripcion: 'Simular precio aplicable', params: { idMinero: 1, metodo: 'por_gramo', tenorFalso: 10, fechaEntrada: '2026-08-01' } },
                 { grupo: 'Precios', metodo: 'POST', ruta: '/precios/lote',  descripcion: 'Registrar tarifas por lotes con versionado por alcance (minero/zona/general)', body: { id_minero: 1, metodo: 'por_gramo', fecha_inicio: '2026-07-03', intervalos: [{ min: 0, max: 10, precio_por_gramo: 150000, precio_por_tonelada: 0 }] } },
                 { grupo: 'Precios', metodo: 'PUT',  ruta: '/precios/:id',    descripcion: 'Editar un intervalo (inactiva el actual, inserta reemplazo activo)', body: { min: 0, max: 12, precio_por_gramo: 210000, precio_por_tonelada: 0 } },
@@ -448,6 +464,27 @@ export const API_MAP = {
                 { grupo: '7. Editar grupo',  metodo: 'PATCH',  ruta: '/material/:id',              descripcion: '7. (Opcional) Quitar una volqueta del grupo. Se bloquea si el nuevo total queda bajo lo ya abonado', body: { quitar_entradas: [5] } },
                 { grupo: '8. Eliminar abono',metodo: 'DELETE', ruta: '/material/abonos/:idAbono',  descripcion: '8. Eliminar un abono; la cuenta vuelve a parcial/pendiente' },
                 { grupo: '9. Anular grupo',  metodo: 'DELETE', ruta: '/material/:id',              descripcion: '9. Anular la cuenta. Ojo: si quedan abonos da 409 → primero elimina todos los abonos (paso 8) y luego anula' }
+            ]
+        }
+        ,
+        {
+            nombre: 'informes', prefijo: '/api/v1/informes',
+            endpoints: [
+                { grupo: 'Dashboards', metodo: 'GET', ruta: '/dashboard/material', descripcion: 'Dashboard de Material y viajes: KPIs, entradas por mes, top minas/mineros, tenor, inventario, viajes y alertas. Roles 1 y 3. Sin fechas = últimos 6 meses', params: { desde: '2026-06-01', hasta: '2026-11-30' } },
+                { grupo: 'Analítica', metodo: 'GET', ruta: '/trazabilidad/lote/:id', descripcion: 'Recorrido de un lote: etapas (recibido → aportado → concentrado → vendido/queda), oro comprado/vendido/merma, costos, tiempos, viajes y advertencias. Roles 1 y 3' },
+                { grupo: 'Analítica', metodo: 'GET', ruta: '/dashboard/viajes', descripcion: 'Cumplimiento de viajes: oro comprado vs vendido, merma, recuperación, planta vs SGS y semáforo por viaje. Roles 1 y 3', params: { desde: '2026-06-01', hasta: '2026-11-30' } },
+                { grupo: 'Analítica', metodo: 'GET', ruta: '/dashboard/calidad', descripcion: 'Calidad por mina y minero: tenor ponderado, desviación, consistencia, humedad y tendencia mensual. Roles 1 y 3', params: { desde: '2026-06-01', hasta: '2026-11-30' } },
+                { grupo: 'Analítica', metodo: 'GET', ruta: '/dashboard/rentabilidad', descripcion: 'Rentabilidad por mina: costos directos, excedente, costo por gramo y por tonelada. Roles 1 y 3', params: { desde: '2026-06-01', hasta: '2026-11-30' } },
+                { grupo: 'Analítica', metodo: 'GET', ruta: '/dashboard/ciclo', descripcion: 'Tiempo de ciclo: días de acopio, de proceso y de espera hasta el viaje por lote. Roles 1 y 3', params: { desde: '2026-06-01', hasta: '2026-11-30' } },
+                { grupo: 'Analítica', metodo: 'GET', ruta: '/dashboard/laboratorio', descripcion: 'Laboratorio: cobertura de análisis y brecha entre tenor pagado y analizado (con y sin atípicos). Roles 1 y 3', params: { desde: '2026-06-01', hasta: '2026-11-30' } },
+                { grupo: 'Finanzas', metodo: 'GET', ruta: '/dashboard/pagos', descripcion: 'Dashboard de Pagos (tesorería): flujo de caja real por mes, cuentas por pagar/cobrar, antigüedad de saldos, acreedores, vencimientos, préstamos y pagos de material/flete/agua. Roles 1, 2 y 6', params: { desde: '2026-01-01', hasta: '2026-12-31' } },
+                { grupo: 'Finanzas', metodo: 'GET', ruta: '/dashboard/nomina', descripcion: 'Dashboard de Nómina: liquidaciones por quincena, descuentos, CxP de nómina, turnos, ausentismo, bonos y préstamos a empleados. Roles 1, 2 y 6', params: { desde: '2026-01-01', hasta: '2026-12-31' } },
+                { grupo: 'Finanzas', metodo: 'GET', ruta: '/dashboard/gastos', descripcion: 'Gastos por sección y categoría con % del total, tendencia mensual, comparación con el periodo anterior, mayores gastos y terceros. Roles 1, 2 y 6', params: { desde: '2026-01-01', hasta: '2026-12-31' } },
+                { grupo: 'Finanzas', metodo: 'GET', ruta: '/dashboard/ingresos', descripcion: 'Ingresos: de dónde entra el dinero (financiación, socios, ventas, cobros), por cuenta bancaria y cuentas por cobrar. Roles 1, 2 y 6', params: { desde: '2026-01-01', hasta: '2026-12-31' } },
+                { grupo: 'Finanzas', metodo: 'GET', ruta: '/dashboard/prestamos', descripcion: 'Préstamos: financieros (deuda, intereses, abonos) y a empleados (prestado, cobrado, por cobrar). Roles 1, 2 y 6', params: { desde: '2026-01-01', hasta: '2026-12-31' } },
+                { grupo: 'Finanzas', metodo: 'GET', ruta: '/dashboard/impuestos', descripcion: 'Impuestos: 4x1000, retenciones, IVA y su peso sobre el gasto. Roles 1, 2 y 6', params: { desde: '2026-01-01', hasta: '2026-12-31' } },
+                { grupo: 'Finanzas', metodo: 'GET', ruta: '/dashboard/resumen-financiero', descripcion: 'Tablero ejecutivo: indicadores con variación contra el periodo anterior, posición de hoy, razones y alertas priorizadas. Roles 1, 2 y 6', params: { desde: '2026-01-01', hasta: '2026-12-31' } },
+                { grupo: 'Dashboards', metodo: 'GET', ruta: '/dashboard/procesamiento', descripcion: 'Dashboard de Procesamiento y análisis: lotes de concentrado, maquila, merma, laboratorio y alertas. Roles 1 y 3. Sin fechas = últimos 6 meses', params: { desde: '2026-06-01', hasta: '2026-11-30' } }
             ]
         }
     ]

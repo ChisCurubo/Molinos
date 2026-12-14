@@ -1,6 +1,6 @@
 import { PoolConnection, ResultSetHeader, Pool } from 'mysql2/promise';
 import { IConcentradoRepository } from '../../ports/material/concentrado.interface';
-
+
 import { ident } from '../../helpers/sql.helper';
 export class ConcentradoRepository implements IConcentradoRepository {
     private db: Pool;
@@ -366,7 +366,7 @@ export class ConcentradoRepository implements IConcentradoRepository {
         if (f.estado) { where.push('mc.estado = ?'); params.push(f.estado); }
         if (f.desde)  { where.push('mc.fecha_inicio >= ?'); params.push(f.desde); }
         if (f.hasta)  { where.push('mc.fecha_inicio <= ?'); params.push(f.hasta); }
-        const lim = this.sanitInt(f.limit, 1000, 5000);
+        const lim = this.sanitInt(f.limit, 1000, 100000);
         const off = this.sanitInt(f.offset, 0);
         const query = `
             SELECT
@@ -444,7 +444,7 @@ export class ConcentradoRepository implements IConcentradoRepository {
         if (f.desde)       { where.push('mpe.fecha_llegada >= ?'); params.push(f.desde); }
         if (f.hasta)       { where.push('mpe.fecha_llegada <= ?'); params.push(f.hasta); }
         if (f.estado_lote) { where.push('mc.estado = ?'); params.push(f.estado_lote); }
-        const lim = this.sanitInt(f.limit, 1000, 5000);
+        const lim = this.sanitInt(f.limit, 1000, 100000);
         const off = this.sanitInt(f.offset, 0);
         const query = `
             SELECT mpe.id AS id_entrada, mc.codigo AS codigo_lote, mc.id AS id_lote,

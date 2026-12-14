@@ -12,5 +12,6 @@ export interface IngresoTesoreriaSQL {
     fecha: Date;
     id_prestamo_fin: number | null;
     comprobante_url: string | null;
+    id_cuenta_bancaria: number | null;
     created_at: Date;
 }

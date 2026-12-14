@@ -4,9 +4,10 @@ import { IPagoMulaService } from '../../ports/pagos/service_port/pago_mula.servi
 import { aplicarImpuesto4x1000 } from '../../repositories/pagos/impuesto.repository';
 import { calcularRetencionFuente, registrarRetencionAplicada, reemplazarRetencionDeCuenta, aplicarOverrideManual } from '../../repositories/pagos/retencion.repository';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
+import { consumirCreditoEnCascada, revertirConsumoCredito } from '../../repositories/pagos/saldo_favor.repository';
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Pago de MULAS (despachos de concentrado a Barranquilla). 1 Mula = 1 CxP categoría 'Mula'
@@ -193,8 +194,28 @@ export class PagoMulaService implements IPagoMulaService {
         });
     }
 
+    // ── Pagar con el SALDO A FAVOR del proveedor (sobrepagos y anticipos), sin comprobante ──
+    // `valor` (opcional) es el tope. Cubre los despachos más viejos primero; no admite `ids_viaje` (usa todos los abiertos).
+    private async abonarConCreditoProveedorTx(idProveedor: number, data: any): Promise<any> {
+        if (data.valor !== undefined && !(r2(Number(data.valor)) > 0)) throw err('El valor a descontar debe ser mayor a 0');
+        const fecha = data.fecha_abono || new Date().toISOString().slice(0, 10);
+        return this.tx(async conn => {
+            const cuentas = await this.repo.cuentasAbiertasDelProveedor(idProveedor, conn);
+            const r = await consumirCreditoEnCascada(conn, {
+                tercero: 'proveedor', idTercero: idProveedor, fecha, observaciones: data.observaciones,
+                tope: data.valor !== undefined ? r2(Number(data.valor)) : undefined,
+                cuentas: cuentas.map(c => ({ id: c.id, saldo: r2(Number(c.valor_total) - Number(c.valor_pagado)) })),
+                insertarAbono: a => this.repo.insertarAbono(a, conn)
+            });
+            if (r.total <= 0) throw err('El proveedor no tiene saldo a favor disponible o no tiene mulas pendientes', 409);
+            for (const x of r.porCuenta) await this.repo.recalcularCuenta(x.id_cuenta, conn);
+            return { aplicado_saldo_a_favor: r.total, aplicado_a: r.porCuenta };
+        });
+    }
+
     // ── Abonar en cascada a un proveedor (despacho más viejo primero) ───────
     async registrarAbonoProveedorTx(idProveedor: number, data: any): Promise<any> {
+        if (data.metodo_pago === 'saldo_a_favor') return this.abonarConCreditoProveedorTx(idProveedor, data);
         const valor = r2(Number(data.valor));
         if (!(valor > 0)) throw err('El valor del abono debe ser mayor a 0');
         const comprobante = (data.comprobante_url ?? '').toString().trim();
@@ -202,7 +223,18 @@ export class PagoMulaService implements IPagoMulaService {
         const fecha = data.fecha_abono || new Date().toISOString().slice(0, 10);
 
         return this.tx(async conn => {
-            const cuentas = await this.repo.cuentasAbiertasDelProveedor(idProveedor, conn);
+            let cuentas = await this.repo.cuentasAbiertasDelProveedor(idProveedor, conn);
+
+            // ids_viaje (opcional): la cascada cubre solo los despachos de esos viajes. Llega como arreglo, JSON o "1,2,3" (multipart).
+            let ids: any = data.ids_viaje;
+            if (typeof ids === 'string') { try { ids = JSON.parse(ids); } catch { ids = ids.split(','); } }
+            if (ids !== undefined && ids !== null && ids !== '') {
+                const lista = [...new Set((Array.isArray(ids) ? ids : [ids]).map(Number))];
+                if (!lista.length || lista.some(n => !Number.isInteger(n) || n <= 0)) throw err('ids_viaje debe ser una lista de ids de viaje');
+                const invalidos = lista.filter(id => !cuentas.some(c => c.id_viaje === id && r2(Number(c.valor_total) - Number(c.valor_pagado)) > 0));
+                if (invalidos.length) throw err(`Viajes que no son de este proveedor, no están vinculados a una mula o no tienen saldo: ${invalidos.join(', ')}`, 409);
+                cuentas = cuentas.filter(c => lista.includes(c.id_viaje));
+            }
 
             let restante = valor;
             let ultimoAbono: number | null = null;
@@ -313,6 +345,7 @@ export class PagoMulaService implements IPagoMulaService {
             }
             const idCxp = Number(abono.id_cuenta_pagar);
 
+            await revertirConsumoCredito(conn, abono);
             const safGen = await this.repo.saldoAFavorPorAbono(idAbono, conn);
             if (safGen) {
                 if (Number(safGen.monto_aplicado) > 0) {
@@ -329,7 +362,7 @@ export class PagoMulaService implements IPagoMulaService {
 
     async listarAbonosPaginado(filtros: { id_proveedor?: number; desde?: string; hasta?: string; metodo_pago?: string; page?: number; limit?: number }): Promise<any> {
         const page = Math.max(1, Number(filtros.page) || 1);
-        const limit = Math.min(50, Math.max(1, Number(filtros.limit) || 50));
+        const limit = Math.min(100, Math.max(1, Number(filtros.limit) || 50));
         const { rows, total } = await this.repo.listarAbonosPaginado({ ...filtros, page, limit });
         return { abonos: rows, pagination: { page, limit, total, total_pages: Math.ceil(total / limit) || 1 } };
     }

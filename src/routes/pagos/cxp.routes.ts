@@ -1,7 +1,8 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
-import { upComprobante } from '../../helpers/upload.middleware';
+import { upComprobante } from '../../helpers/upload.middleware';
 import { validarDinero } from '../../helpers/validar.middleware';
 const router = Router();
 
@@ -10,7 +11,7 @@ const cxpController = factory.pagos.getCuentasPorPagarController();
 const categoriaCxpController = factory.pagos.getCategoriaCxPController();
 
 // Rutas CxP Custom
-router.get('/mensual', cxpController.listarMensual.bind(cxpController));
+router.get('/mensual', paginable({ sql: true }), cxpController.listarMensual.bind(cxpController));
 router.post('/', cxpController.registrar.bind(cxpController));
 router.get('/', cxpController.listar.bind(cxpController));
 router.post('/:id/abonos', upComprobante, validarDinero, cxpController.abonar.bind(cxpController));

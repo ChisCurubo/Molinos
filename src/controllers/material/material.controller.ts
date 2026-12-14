@@ -3,9 +3,17 @@ import { IMaterialEntradaService, ITipoMaterialService, IPrecioMaterialService, 
 import { MaterialPlantaEntradaService as MaterialEntradaService, TipoMaterialService, PrecioMaterialService, TarifaCalculoService, ProveedorService } from '../../services/material/material.service';
 import { MinaService } from '../../services/material/mina.service';
 import { CreateMaterialEntradaDTO } from '../../models/material/sql/material_planta_entrada.sql';
-import { CreateAnalisisDTO } from '../../models/material/sql/analisis.sql';
+import { CreateAnalisisDTO } from '../../models/material/sql/analisis.sql';
+
 import { fail } from '../../errors/responder';
 import { AppError } from '../../errors/app-error';
+import { armarMeta, leerOrden, leerPaginacion } from '../../helpers/paginacion';
+
+// Columnas por las que se puede ordenar GET /material/entradas (?orden=campo | ?orden=-campo).
+const ORDEN_ENTRADAS: Record<string, string> = {
+    fecha_llegada: 'mpe.fecha_llegada', numero_volqueta: 'mpe.numero_volqueta', mina: 'mi.nombre', minero: 'mn.nombre',
+    peso_llegada_planta: 'mpe.peso_llegada_planta', tenor: 'mpe.tenor', precio_total: 'mpe.precio_total', estado: 'mpe.estado',
+};
 
 // Global repository removed to use DI
 const ok = (res: Response, data: any, meta?: any) => res.status(200).json({ success: true, data, ...(meta && { meta }) });
@@ -35,15 +43,22 @@ export class MaterialEntradaController {
 
     public listarEntradas = async (req: Request, res: Response): Promise<void> => {
         try {
-            const { fechaDesde, fechaHasta, estado, limit, offset } = req.query;
-            const entradas = await this.service.listarEntradas(
-                (fechaDesde as string) || '2000-01-01',
-                (fechaHasta as string) || '2100-01-01',
-                (estado as string) || '',
-                limit ? parseInt(limit as string) : 100,
-                offset ? parseInt(offset as string) : 0
-            );
-            res.status(200).json({ success: true, data: entradas });
+            const { fechaDesde, fechaHasta, estado, q } = req.query;
+            const fecha = (v: unknown, nombre: string, defecto: string): string => {
+                if (v === undefined || v === '') return defecto;
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) throw AppError.peticionInvalida(`${nombre} debe tener formato AAAA-MM-DD`);
+                return String(v);
+            };
+            const pag = leerPaginacion(req.query);
+            const { filas, total } = await this.service.listarEntradas({
+                fechaDesde: fecha(fechaDesde, 'fechaDesde', '2000-01-01'),
+                fechaHasta: fecha(fechaHasta, 'fechaHasta', '2100-01-01'),
+                estado: (estado as string) || '',
+                q: q ? String(q).trim().slice(0, 60) : undefined,
+                orden: leerOrden(req.query.orden, ORDEN_ENTRADAS, ''),
+                ...pag,
+            });
+            res.status(200).json({ success: true, data: filas, meta: armarMeta(total, pag) });
         } catch (error: any) {
             fail(res, error);
         }
@@ -220,7 +235,32 @@ export class PrecioMaterialController {
 export class TarifaCalculoController {
     private service: ITarifaCalculoService;
     constructor(service: ITarifaCalculoService) { this.service = service; }
-    // basic CRUD implementation...
+
+    public listar = async (_req: Request, res: Response): Promise<void> => {
+        try { res.status(200).json({ success: true, data: await this.service.list() }); } catch (e) { fail(res, e); }
+    };
+
+    public obtener = async (req: Request, res: Response): Promise<void> => {
+        try {
+            const id = parseInt(req.params.id as string);
+            if (isNaN(id)) { fail(res, AppError.peticionInvalida('ID de tarifa inválido')); return; }
+            const t = await this.service.getById(id);
+            if (!t) { fail(res, AppError.http(404, 'Tarifa no encontrada')); return; }
+            res.status(200).json({ success: true, data: t });
+        } catch (e) { fail(res, e); }
+    };
+
+    public crear = async (req: Request, res: Response): Promise<void> => {
+        try { res.status(201).json({ success: true, data: await this.service.create(req.body) }); } catch (e) { fail(res, e); }
+    };
+
+    public actualizar = async (req: Request, res: Response): Promise<void> => {
+        try {
+            const id = parseInt(req.params.id as string);
+            if (isNaN(id)) { fail(res, AppError.peticionInvalida('ID de tarifa inválido')); return; }
+            res.status(200).json({ success: true, data: await this.service.update(id, req.body) });
+        } catch (e) { fail(res, e); }
+    };
 }
 
 export class ProveedorController {

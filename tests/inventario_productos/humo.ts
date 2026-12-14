@@ -1,14 +1,14 @@
 // Prueba de humo end-to-end del módulo Inventario de productos (insumos), vía HTTP real
 // (rutas + auth + controllers + services + repositories + BD). Requiere el servidor corriendo:
 //   npm run dev        (otra terminal)
-//   npx ts-node test_inventario_productos.ts
+//   npx ts-node tests/inventario_productos/humo.ts
 //
 // Crea su propio producto de prueba (nombre con sufijo _TEST_<timestamp>) y lo borra al final
 // (cascade borra también sus movimientos) — no toca productos reales existentes.
 
 import assert from 'assert';
 import mysql from 'mysql2/promise';
-import { CONFIG } from './src/config/config';
+import { CONFIG } from '../../src/config/config';
 
 const BASE = `http://localhost:${CONFIG.serverPort}/api/v1`;
 

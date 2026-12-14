@@ -48,7 +48,7 @@ import { PoolConnection } from 'mysql2/promise';
 
 export interface IAguaPlantaRepository {
     registrar(data: CreateAguaPlantaDTO, conn?: PoolConnection): Promise<number>;
-    listar(fechaDesde: string, fechaHasta: string): Promise<AguaPlantaSQL[]>;
+    listar(fechaDesde?: string, fechaHasta?: string): Promise<AguaPlantaSQL[]>;
     listarPorDueno(id_dueno: number): Promise<AguaPlantaSQL[]>;
     resumenPorDueno(fechaDesde: string, fechaHasta: string): Promise<any[]>;
     resumenPorIdDueno(id_dueno: number): Promise<any>;

@@ -135,6 +135,29 @@ export class AnalisisRepository implements IAnalisisRepository {
     return rows.length > 0 ? rows[0] : null;
   }
 
+  // Listado general (filtros opcionales). `fecha` = fecha de salida del laboratorio o, si falta, la de registro.
+  async listarTodos(f: { id_tipo_analisis?: number; id_minero?: number; id_mina?: number; estado_pago?: string; desde?: string; hasta?: string }): Promise<any[]> {
+    const w: string[] = []; const p: any[] = [];
+    if (f.id_tipo_analisis) { w.push('a.id_tipo_analisis = ?'); p.push(f.id_tipo_analisis); }
+    if (f.id_minero) { w.push('a.id_minero = ?'); p.push(f.id_minero); }
+    if (f.id_mina) { w.push('a.id_mina = ?'); p.push(f.id_mina); }
+    if (f.estado_pago) { w.push('a.estado_pago = ?'); p.push(f.estado_pago); }
+    if (f.desde) { w.push('COALESCE(a.fecha_salida, DATE(a.created_at)) >= ?'); p.push(f.desde); }
+    if (f.hasta) { w.push('COALESCE(a.fecha_salida, DATE(a.created_at)) <= ?'); p.push(f.hasta); }
+    const [rows] = await this.getConn().execute<any[]>(
+      `SELECT a.id, COALESCE(a.fecha_salida, DATE(a.created_at)) AS fecha, ta.nombre AS tipo_analisis,
+              a.numero_analisis, a.id_entrada, a.id_material_concentrado, a.id_minero, mn.nombre AS minero,
+              a.id_mina, mi.nombre AS mina, a.porcentaje_humedad, a.toneladas_secas,
+              a.au_concentrado, a.au_gr_x_ton, a.au_falso, a.ag_gr_x_ton, a.valor_analisis, a.estado_pago
+         FROM analisis a
+         JOIN tipos_analisis ta ON ta.id = a.id_tipo_analisis
+         LEFT JOIN minero mn ON mn.id = a.id_minero
+         LEFT JOIN mina mi ON mi.id = a.id_mina
+        ${w.length ? 'WHERE ' + w.join(' AND ') : ''}
+        ORDER BY fecha DESC, a.id DESC`, p);
+    return rows;
+  }
+
   // 4.3 Todos los análisis de una entrada
   async obtenerTodosPorEntrada(id_entrada: number, conn?: PoolConnection): Promise<Analisis[]> {
     const connection = this.getConn(conn);

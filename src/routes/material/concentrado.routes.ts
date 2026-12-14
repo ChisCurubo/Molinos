@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
@@ -33,7 +34,7 @@ router.get('/resumen', concentradoController.resumen);
  *     responses:
  *       200: { description: Lista de materiales procesados }
  */
-router.get('/procesamiento', concentradoController.listarProcesamiento);
+router.get('/procesamiento', paginable(), concentradoController.listarProcesamiento);
 
 /**
  * @swagger
@@ -52,7 +53,7 @@ router.get('/procesamiento', concentradoController.listarProcesamiento);
  *     responses:
  *       200: { description: Lista de lotes }
  */
-router.get('/', concentradoController.listar);
+router.get('/', paginable(), concentradoController.listar);
 
 /**
  * @swagger

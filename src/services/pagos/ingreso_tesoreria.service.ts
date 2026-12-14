@@ -14,16 +14,26 @@ const err = (msg: string, status = 400, code?: string): AppError => AppError.htt
 export class IngresoTesoreriaService implements IIngresoTesoreriaService {
     constructor(private repo: IIngresoTesoreriaRepository) {}
 
-    async registrar(data: { id_categoria: number; concepto: string; valor: number; fecha?: string; comprobante_url?: string }): Promise<IngresoTesoreriaSQL> {
+    async registrar(data: { id_categoria: number; concepto: string; valor: number; fecha?: string; comprobante_url?: string; id_cuenta_bancaria?: number }): Promise<IngresoTesoreriaSQL> {
         if (!data.id_categoria) throw err('id_categoria es requerido');
         if (!(Number(data.valor) > 0)) throw err('El valor del ingreso debe ser mayor a 0');
         const concepto = (data.concepto || '').trim();
         if (!concepto) throw err('El concepto es requerido');
 
         const fecha = data.fecha || new Date().toISOString().slice(0, 10);
-        const id = await this.repo.crear({ id_categoria: data.id_categoria, concepto, valor: data.valor, fecha, comprobante_url: data.comprobante_url });
+        const idCuenta = await this.validarCuenta(data.id_cuenta_bancaria);
+        const id = await this.repo.crear({ id_categoria: data.id_categoria, concepto, valor: data.valor, fecha, comprobante_url: data.comprobante_url, id_cuenta_bancaria: idCuenta });
         const creado = await this.repo.obtenerPorId(id);
         return creado!;
+    }
+
+    // La cuenta es opcional (hay ingresos históricos sin ella), pero si viene debe existir y estar activa.
+    private async validarCuenta(raw: any): Promise<number | null> {
+        if (raw === undefined || raw === null || raw === '') return null;
+        const id = Number(raw);
+        if (!Number.isInteger(id) || id <= 0) throw err('id_cuenta_bancaria inválido');
+        if (!(await this.repo.cuentaBancariaActiva(id))) throw err('La cuenta bancaria no existe o está inactiva', 409);
+        return id;
     }
 
     async obtenerPorId(id: number): Promise<IngresoTesoreriaSQL | null> {
@@ -38,7 +48,14 @@ export class IngresoTesoreriaService implements IIngresoTesoreriaService {
         const existe = await this.repo.obtenerPorId(id);
         if (!existe) throw err('Ingreso no encontrado', 404);
         if (existe.id_prestamo_fin) throw err('Este ingreso viene de un préstamo financiero; edítalo desde ese módulo', 409);
-        await this.repo.actualizar(id, data);
+        // Solo estos campos se pueden editar: el body no decide qué columnas se tocan (p. ej. id_prestamo_fin).
+        const cambios: any = {};
+        for (const k of ['id_categoria', 'concepto', 'valor', 'fecha', 'comprobante_url'] as const) {
+            if ((data as any)[k] !== undefined) cambios[k] = (data as any)[k];
+        }
+        if ((data as any).id_cuenta_bancaria !== undefined) cambios.id_cuenta_bancaria = await this.validarCuenta((data as any).id_cuenta_bancaria);
+        if (cambios.valor !== undefined && !(Number(cambios.valor) > 0)) throw err('El valor del ingreso debe ser mayor a 0');
+        await this.repo.actualizar(id, cambios);
         return this.repo.obtenerPorId(id);
     }
 

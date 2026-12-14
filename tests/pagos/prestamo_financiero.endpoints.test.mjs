@@ -14,8 +14,8 @@ import mysql from 'mysql2/promise';
 import 'dotenv/config';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3005/api/v1';
-const USER = process.env.LOGIN_USER || 'david@molinosdecolombia.com';
-const PASS = process.env.LOGIN_PASS || 'molinos2026';
+const USER = process.env.LOGIN_USER;
+const PASS = process.env.LOGIN_PASS;
 
 const results = [];
 const log = (...a) => console.log(...a);
@@ -33,6 +33,8 @@ async function req(method, p, body) {
         body: body ? JSON.stringify(body) : undefined
     });
     let j; try { j = await r.json(); } catch { j = null; }
+    // El token va en cookie httpOnly (el cuerpo solo lo trae con TOKEN_EN_BODY=true): se copia para que el test lo lea como siempre.
+    if (p.endsWith('/auth/login') && j?.data && !j.data.token) { const ck = (r.headers.getSetCookie?.() ?? []).find(c => c.startsWith('token=')); if (ck) j.data.token = ck.split(';')[0].slice(6); }
     return { status: r.status, j };
 }
 

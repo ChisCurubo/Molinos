@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { AguaPlantaController } from '../../controllers/material/agua.controller';
 import { factory } from '../../config/factory';
@@ -65,7 +66,7 @@ router.post('/', upComprobante, controller.registrar);
  *       200:
  *         description: Lista detallada de viajes
  */
-router.get('/viajes', controller.listar);
+router.get('/viajes', paginable(), controller.listar);
 
 /**
  * @swagger

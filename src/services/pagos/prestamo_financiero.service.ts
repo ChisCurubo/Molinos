@@ -4,9 +4,9 @@ import { MovimientoPrestamoFinancieroSQL } from '../../models/pagos/sql/movimien
 import { IPrestamoFinancieroRepository } from '../../ports/pagos/repository_port/prestamo_financiero.repository.interface';
 import { IPrestamoFinancieroService, ProyeccionInteres } from '../../ports/pagos/service_port/prestamo_financiero.service.interface';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 /** Meses completos entre dos fechas (ej. 15-ene → 15-feb = 1; 14-feb = 0). */

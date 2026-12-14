@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { AnalisisController } from '../../controllers/material/analisis.controller';
 import { factory } from '../../config/factory';
@@ -92,7 +93,7 @@ router.post('/cabeza', controller.registrarCabeza);
  *       200:
  *         description: Lista de análisis
  */
-router.get('/', controller.obtenerPorQuery);
+router.get('/', paginable(), controller.obtenerPorQuery);
 
 /**
  * @swagger

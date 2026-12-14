@@ -3,6 +3,7 @@ import { IViajesRepository } from '../../ports/material/viajes.interface';
 import { IViajesService } from '../../ports/material/service_port/viajes.service.interface';
 import { TriggerLogicRepository } from '../../ports/db_triggers/trigger_logic.repository.interface';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
 
 export class ViajesService implements IViajesService {
     private repo: IViajesRepository;
@@ -96,7 +97,6 @@ export class ViajesService implements IViajesService {
             const k = Number(a.id_lote);
             totalSecoPorLote.set(k, (totalSecoPorLote.get(k) || 0) + (Number(a.toneladas_seco_aportadas) || 0));
         }
-        const r2 = (n: number) => Math.round(n * 100) / 100;
         const porLote = new Map<number, any[]>();
         for (const a of aportes) {
             const k = Number(a.id_lote);

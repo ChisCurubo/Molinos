@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
@@ -22,7 +23,7 @@ const ctrl = factory.material.getInventarioController();
  *       200:
  *         description: Lista de material crudo
  */
-router.get('/crudo', ctrl.obtenerMaterialCrudo);
+router.get('/crudo', paginable(), ctrl.obtenerMaterialCrudo);
 
 /**
  * @swagger
@@ -35,7 +36,7 @@ router.get('/crudo', ctrl.obtenerMaterialCrudo);
  *       200:
  *         description: Lista de concentrado disponible
  */
-router.get('/concentrado', ctrl.obtenerConcentrado);
+router.get('/concentrado', paginable(), ctrl.obtenerConcentrado);
 
 /**
  * @swagger

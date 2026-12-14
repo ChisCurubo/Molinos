@@ -1,9 +1,9 @@
 import { IFlujoCajaRepository } from '../../ports/pagos/repository_port/flujo_caja.repository.interface';
 import { IFlujoCajaService, ResumenFlujoCaja, HistoricoFlujoCaja, FlujoCajaAnual, TransaccionLibroDTO } from '../../ports/pagos/service_port/flujo_caja.service.interface';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Flujo de caja: ingresos vs. gastos REALES de la empresa. Solo cuenta movimientos de

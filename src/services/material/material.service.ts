@@ -1,7 +1,7 @@
 import { Pool } from 'mysql2/promise';
 import { MaterialPlantaEntradaSQL, EstadoEntrada, CreateMaterialEntradaDTO, AsignarPrecioManualDTO, ActualizarGastosOperativosDTO, EntradaMaterial } from '../../models/material/sql/material_planta_entrada.sql';
 import { IInventarioService } from '../../ports/material/inventario.interface';
-import { IMaterialEntradaRepository } from '../../ports/material/repository_port/material.repository.interface';
+import { IMaterialEntradaRepository, FiltrosListarEntradas } from '../../ports/material/repository_port/material.repository.interface';
 import { ITarifaCalculoRepository as ITarifaCalculoRepo } from '../../ports/material/repository_port/material.repository.interface';
 import { IAnalisisRepository } from '../../ports/material/repository_port/analisis.repository.interface';
 import { IVehiculoRepository } from '../../ports/material/repository_port/volqueta.repository.interface';
@@ -408,8 +408,8 @@ export class MaterialPlantaEntradaService implements IMaterialEntradaService {
         }
     }
 
-    async listarEntradas(fechaDesde: string, fechaHasta: string, estado: string, limit: number, offset: number): Promise<any[]> {
-        return await this.repo.listar(fechaDesde, fechaHasta, estado, limit, offset);
+    async listarEntradas(filtros: FiltrosListarEntradas): Promise<{ filas: any[]; total: number }> {
+        return await this.repo.listar(filtros);
     }
 
     async listarPendientesLaboratorio(): Promise<any[]> {
@@ -563,10 +563,22 @@ export class TarifaCalculoService implements ITarifaCalculoService {
         this.repository = repository;
     }
 
+    // Las tarifas se referencian por `codigo` desde el código (p. ej. 'flete_ton_seca'): el código no se cambia ni se borra.
+    private validarValor(v: any): number {
+        const n = Number(v);
+        if (v === undefined || v === null || v === '' || !Number.isFinite(n) || n < 0) throw AppError.validacion('valor debe ser un número mayor o igual a 0');
+        return n;
+    }
+
     async create(data: any): Promise<TarifaCalculoSQL> {
-        const id = await this.repository.create(data);
-        const entity = await this.repository.getById(id);
-        return entity!;
+        const codigo = String(data?.codigo ?? '').trim();
+        if (!/^[a-z0-9_]{3,50}$/.test(codigo)) throw AppError.validacion('codigo debe ser minúsculas, números o guion bajo (3 a 50 caracteres)');
+        if ((await this.repository.list()).some(t => t.codigo === codigo)) throw AppError.http(409, `Ya existe una tarifa con el código "${codigo}"`);
+        const nueva: any = { codigo, valor: this.validarValor(data.valor) };
+        if (data.descripcion !== undefined) nueva.descripcion = String(data.descripcion).slice(0, 150);
+        if (data.vigente_desde !== undefined) nueva.vigente_desde = data.vigente_desde;
+        const id = await this.repository.create(nueva);
+        return (await this.repository.getById(id))!;
     }
 
     async getById(id: number): Promise<TarifaCalculoSQL | null> {
@@ -574,12 +586,18 @@ export class TarifaCalculoService implements ITarifaCalculoService {
     }
 
     async update(id: number, data: any): Promise<TarifaCalculoSQL | null> {
-        await this.repository.update(id, data);
+        if (!(await this.repository.getById(id))) throw AppError.http(404, 'Tarifa no encontrada');
+        const cambios: any = {};
+        if (data?.valor !== undefined) cambios.valor = this.validarValor(data.valor);
+        if (data?.descripcion !== undefined) cambios.descripcion = String(data.descripcion).slice(0, 150);
+        if (data?.vigente_desde !== undefined) cambios.vigente_desde = data.vigente_desde;
+        if (!Object.keys(cambios).length) throw AppError.validacion('Nada que actualizar (valor, descripcion o vigente_desde)');
+        await this.repository.update(id, cambios);
         return this.repository.getById(id);
     }
 
-    async delete(id: number): Promise<boolean> {
-        return this.repository.delete(id);
+    async delete(_id: number): Promise<boolean> {
+        throw AppError.http(405, 'Las tarifas de cálculo no se eliminan: el sistema las referencia por código');
     }
 
     async list(): Promise<TarifaCalculoSQL[]> {

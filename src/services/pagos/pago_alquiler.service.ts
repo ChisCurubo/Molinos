@@ -3,9 +3,9 @@ import { IPagoAlquilerRepository } from '../../ports/pagos/repository_port/pago_
 import { IPagoAlquilerService } from '../../ports/pagos/service_port/pago_alquiler.service.interface';
 import { calcularRetencionFuente, calcularReteIva, registrarRetencionAplicada, aplicarOverrideManual } from '../../repositories/pagos/retencion.repository';
 import { AppError } from '../../errors/app-error';
+import { r2 } from '../../helpers/dinero';
 
 const err = (msg: string, status = 400, code?: string): AppError => AppError.http(status, msg, code ?? (status === 400 ? 'BUSINESS_RULE' : undefined));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Pago de un ALQUILER a su proveedor. 1 Cuenta_Por_Pagar por alquiler (categoría 'Alquiler'),
@@ -174,7 +174,7 @@ export class PagoAlquilerService implements IPagoAlquilerService {
     // Todos los abonos de alquiler, paginados de a 50 por defecto.
     async listarAbonosPaginado(filtros: { id_alquiler?: number; desde?: string; hasta?: string; metodo_pago?: string; page?: number; limit?: number }): Promise<any> {
         const page = Math.max(1, Number(filtros.page) || 1);
-        const limit = Math.min(50, Math.max(1, Number(filtros.limit) || 50));
+        const limit = Math.min(100, Math.max(1, Number(filtros.limit) || 50));
         const { rows, total } = await this.repo.listarAbonosPaginado({ ...filtros, page, limit });
         return { abonos: rows, pagination: { page, limit, total, total_pages: Math.ceil(total / limit) || 1 } };
     }

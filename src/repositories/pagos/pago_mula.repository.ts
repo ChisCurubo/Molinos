@@ -57,7 +57,8 @@ export class PagoMulaRepository implements IPagoMulaRepository {
         const [rows] = await this.db.execute<any[]>(
             `SELECT m.*, p.nombre AS proveedor, v.numero_viaje,
                     vm.pct_retencion, vm.retencion, vm.abono_neto,
-                    cp.valor_pagado AS total_pagado, cp.saldo AS saldo_pendiente, cp.estado AS estado_pago
+                    cp.valor_pagado AS total_pagado, cp.saldo AS saldo_pendiente, cp.estado AS estado_pago,
+                    (SELECT MAX(a.fecha_abono) FROM Abonos_CxP a WHERE a.id_cuenta_pagar = cp.id) AS fecha_ultimo_pago
              FROM Mulas m
              JOIN Proveedores p     ON p.id = m.id_proveedor
              LEFT JOIN Viaje v      ON v.id = m.id_viaje

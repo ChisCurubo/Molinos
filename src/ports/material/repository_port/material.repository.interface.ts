@@ -8,11 +8,23 @@ import { PoolConnection } from 'mysql2/promise';
 
 import { CreateMaterialEntradaDTO, UpdateDesdeAnalisisDTO, UpdatePrecioDTO, PrecioManualCalculadoDTO, GastosOperativosCalculadoDTO, UpdateCostosDTO, UpdateCompletoDTO, EntradaMaterial, EstadoEntrada, EstadoPagoFlete } from '../../../models/material/sql/material_planta_entrada.sql';
 
+// Filtros del listado paginado de entradas (GET /material/entradas).
+export interface FiltrosListarEntradas {
+    fechaDesde: string;
+    fechaHasta: string;
+    estado?: string;
+    q?: string;        // busca en N° de volqueta, mina, minero (nombre o alias), placa y dueño de la volqueta
+    orden?: string;    // expresión SQL YA validada contra lista blanca (ver helpers/paginacion.ts)
+    limit: number;
+    offset: number;
+}
+
 // --- Original: material_planta_entrada ---
 export interface IMaterialEntradaRepository {
     registrarLlegada(data: CreateMaterialEntradaDTO, conn?: PoolConnection): Promise<number>;
     obtenerPorId(id: number, conn?: PoolConnection): Promise<EntradaMaterial | null>;
-    listar(fechaDesde: string, fechaHasta: string, estado?: string, limit?: number, offset?: number, conn?: PoolConnection): Promise<any[]>;
+    // Una página de entradas + el total que cumple los filtros (para paginar).
+    listar(filtros: FiltrosListarEntradas, conn?: PoolConnection): Promise<{ filas: any[]; total: number }>;
     listarPendientesAnalisis(conn?: PoolConnection): Promise<any[]>;
     actualizarDesdeAnalisis(id: number, data: UpdateDesdeAnalisisDTO, conn?: PoolConnection): Promise<void>;
     actualizarPrecio(id: number, data: UpdatePrecioDTO, conn?: PoolConnection): Promise<void>;

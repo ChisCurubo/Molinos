@@ -14,10 +14,11 @@ import fs from 'fs';
 import path from 'path';
 import mysql from 'mysql2/promise';
 import 'dotenv/config';
+import { enviar } from '../_comun.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3005/api/v1';
-const USER = process.env.LOGIN_USER || 'david@molinosdecolombia.com';
-const PASS = process.env.LOGIN_PASS || 'molinos2026';
+const USER = process.env.LOGIN_USER;
+const PASS = process.env.LOGIN_PASS;
 
 const money = n => (n === null || n === undefined) ? n : Number(n);
 const near = (a, b, eps = 1) => Math.abs(Number(a) - Number(b)) <= eps;
@@ -30,15 +31,7 @@ function check(name, cond, detail = '') {
 }
 
 let TOKEN = '';
-async function req(method, p, body) {
-    const r = await fetch(BASE + p, {
-        method,
-        headers: { 'Content-Type': 'application/json', ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}) },
-        body: body ? JSON.stringify(body) : undefined
-    });
-    let j; try { j = await r.json(); } catch { j = null; }
-    return { status: r.status, j };
-}
+const req = (method, p, body) => enviar(BASE, TOKEN, method, p, body);
 
 const db = await mysql.createConnection({
     host: process.env.DB_HOST, port: +process.env.DB_PORT, user: process.env.DB_USER,

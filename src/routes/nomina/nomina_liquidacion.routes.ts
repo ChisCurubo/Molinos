@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
@@ -142,7 +143,7 @@ router.post('/liquidaciones/borrador', controller.crearBorrador);
  *       200:
  *         description: Historial de liquidaciones
  */
-router.get('/liquidaciones', controller.listar);
+router.get('/liquidaciones', paginable(), controller.listar);
 
 /**
  * @swagger

@@ -1,3 +1,4 @@
+import { paginable } from '../../helpers/paginacion';
 import { Router } from 'express';
 import { factory } from '../../config/factory';
 
@@ -72,7 +73,7 @@ router.get('/vistas/flujo-caja/anual', controller.anual);
  *       200:
  *         description: Lista de abonos reales del período (material, flete, agua, combustible, mulas, alquileres, gasto directo, etc.)
  */
-router.get('/vistas/libro-gastos', controller.libroGastos);
+router.get('/vistas/libro-gastos', paginable(), controller.libroGastos);
 
 /**
  * @swagger

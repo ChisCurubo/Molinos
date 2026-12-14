@@ -7,8 +7,10 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json ./
 COPY src ./src
-# tsc devuelve codigo != 0 por avisos de tipos pero igual emite el JS; lo que importa es que exista build/app.js
-RUN npx tsc || true; test -f build/app.js
+# tsc ya compila limpio (el pipeline corre `tsc --noEmit`): si falla, el build de la imagen debe fallar.
+RUN npx tsc && test -f build/app.js
 ENV NODE_ENV=production
+# La API no necesita root: si alguien la compromete, no controla el contenedor.
+USER node
 EXPOSE 3005
 CMD ["node", "build/app.js"]

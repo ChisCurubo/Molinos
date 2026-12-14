@@ -246,6 +246,10 @@ export class AnalisisService implements IAnalisisService {
         return await this.analisisRepo.obtenerCabezaPorEntrada(id_entrada);
     }
 
+    listarTodos(f: { id_tipo_analisis?: number; id_minero?: number; id_mina?: number; estado_pago?: string; desde?: string; hasta?: string }): Promise<any[]> {
+        return this.analisisRepo.listarTodos(f);
+    }
+
     async obtenerTodosPorEntrada(id_entrada: number): Promise<any[]> {
         return await this.analisisRepo.obtenerTodosPorEntrada(id_entrada);
     }

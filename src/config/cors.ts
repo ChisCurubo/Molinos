@@ -36,6 +36,7 @@ export function construirCors(): CorsOptions {
     const avisados = new Set<string>();
     return {
         credentials: true,
+        exposedHeaders: ['Content-Disposition', 'X-Request-Id'], // el front lee el nombre del archivo en descargas directas
         origin: (origin, cb) => {
             if (!origin) return cb(null, true);
             if (fijos.has(origin) || (CONFIG.modo === 'local' && permitidoLocal(origin))) return cb(null, true);
